@@ -422,7 +422,6 @@ async function applyVisualEditsToPdf(file, items, strokes, pageMetaList) {
 export default function App() {
   const PROGRESS_TOOLS = ["protect", "unlock", "compress"];
   const [processProgress, setProcessProgress] = React.useState(null);
-  const showProgressForTool = PROGRESS_TOOLS.includes(activeTool?.id);
   const [navOpen, setNavOpen] = useState(false);
 
   const [batchItems, setBatchItems] = useState([]);

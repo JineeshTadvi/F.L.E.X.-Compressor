@@ -420,6 +420,9 @@ async function applyVisualEditsToPdf(file, items, strokes, pageMetaList) {
 }
 
 export default function App() {
+  const PROGRESS_TOOLS = ["protect", "unlock", "compress"];
+  const [processProgress, setProcessProgress] = React.useState(null);
+  const showProgressForTool = PROGRESS_TOOLS.includes(activeTool?.id);
   const [navOpen, setNavOpen] = useState(false);
 
   const [batchItems, setBatchItems] = useState([]);
@@ -1249,7 +1252,7 @@ export default function App() {
 
   function openTool(tool) {
     resetTemporaryState();
-    setActiveTool(tool);
+    setActiveTool(tool); setProcessProgress(null);
     setNavOpen(false);
   }
 
@@ -2039,6 +2042,7 @@ export default function App() {
           break;
         }
         case "protect": {
+          if (PROGRESS_TOOLS.includes("protect")) setProcessProgress(15);
             const out = await protectPDF(f0, password);
             downloadBytes(out, `${baseName}-protected.pdf`, "application/pdf");
             break;
@@ -2410,7 +2414,7 @@ export default function App() {
           onClick={(e) => {
             e.preventDefault();
             resetTemporaryState();
-            setActiveTool(null);
+            setActiveTool(null); setProcessProgress(null);
           }}
         >
           <span className="brand-mark">
@@ -2426,7 +2430,7 @@ export default function App() {
             href="#tools"
             onClick={() => {
               resetTemporaryState();
-              setActiveTool(null);
+              setActiveTool(null); setProcessProgress(null);
               setNavOpen(false);
             }}
           >
@@ -2528,7 +2532,7 @@ export default function App() {
               className="back-link flex-touch-btn"
               onClick={() => {
                 resetTemporaryState();
-                setActiveTool(null);
+                setActiveTool(null); setProcessProgress(null);
               }}
             >
               <ArrowLeft size={16} />

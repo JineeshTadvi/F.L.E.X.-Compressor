@@ -1219,27 +1219,27 @@ function encryptPdfBytesWithPassword(pdfBytes, password) {
 }
 
 export async function protectPDF(file, password) {
-  if (!file) throw new Error("Please select a PDF file.");
-  if (!password || String(password).length < 4) {
-    throw new Error("Password must be at least 4 characters long.");
+  if (!password || !String(password).trim()) {
+    throw new Error("Please enter a password or passphrase.");
   }
-  const rawBytes = new Uint8Array(await file.arrayBuffer());
-  if (!isPdfHeaderBytes(rawBytes)) {
-    throw new Error("Please select a valid PDF file.");
-  }
-  const res = await fetch("/api/protect-pdf", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/pdf",
-      "X-PDF-Password": encodeURIComponent(String(password))
+  const { PDFDocument } = await import("pdf-lib-plus-encrypt");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(bytes);
+  await pdfDoc.encrypt({
+    userPassword: String(password),
+    ownerPassword: String(password),
+    permissions: {
+      printing: "highResolution",
+      modifying: false,
+      copying: false,
+      annotating: false,
+      fillingForms: false,
+      contentAccessibility: true,
+      documentAssembly: false,
     },
-    body: rawBytes
   });
-  if (!res.ok) {
-    const msg = await res.text().catch(() => "");
-    throw new Error(msg || `PDF encryption failed (HTTP ${res.status}).`);
-  }
-  return new Uint8Array(await res.arrayBuffer());
+  const outBytes = await pdfDoc.save();
+  return new Blob([outBytes], { type: "application/pdf" });
 }
 export function parsePageRange(input, pageCount) {
   const selected = new Set();
@@ -1611,6 +1611,7 @@ export async function batchUnlockToPdfZip(fileList, password, onProgress = null)
     zipFilename: "flex-unlocked-pdfs.zip"
   };
 }
+
 
 
 

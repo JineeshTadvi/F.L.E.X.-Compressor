@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FileText,
   Lock,
@@ -2450,6 +2450,27 @@ export default function App() {
         >
           {navOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
+              <a
+          href="https://github.com/JineeshTadvi/F.L.E.X.-PDF"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "7px 14px",
+            borderRadius: "999px",
+            background: "#111827",
+            color: "#ffffff",
+            fontSize: "13px",
+            fontWeight: 600,
+            textDecoration: "none",
+            border: "1px solid #374151",
+            boxShadow: "0 1px 2px rgba(0,0,0,0.08)"
+          }}
+        >
+          <span>⭐ Star on GitHub</span>
+        </a>
       </header>
 
       {!activeTool ? (

@@ -96,8 +96,7 @@ const DRAW_COLORS = [
   { name: "Purple", hex: "#7c3aed", rgb: [0.49, 0.23, 0.93] },
   { name: "Black", hex: "#0f172a", rgb: [0.06, 0.09, 0.16] },
   { name: "Teal", hex: "#0891b2", rgb: [0.03, 0.57, 0.7] },
-  { name: "White", hex: "#ffffff", rgb: [1, 1, 1] }
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
+  { name: "White", hex: "#ffffff", rgb: [1, 1, 1] },
 ];
 
 const TEXT_COLORS = [
@@ -107,14 +106,12 @@ const TEXT_COLORS = [
   { label: "Emerald", value: "#15803d" },
   { label: "Slate", value: "#475569" },
   { label: "White", value: "#ffffff" }
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
 ];
 
 const FONT_FAMILIES = [
   { id: "sans", label: "Sans (Helvetica)", css: "Helvetica, Arial, sans-serif" },
   { id: "serif", label: "Serif (Times)", css: "'Times New Roman', Times, serif" },
   { id: "mono", label: "Mono (Courier)", css: "'Courier New', Courier, monospace" }
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
 ];
 
 const TEXT_HANDLES = [
@@ -126,7 +123,6 @@ const TEXT_HANDLES = [
   { key: "sw", left: 0, top: 100, cursor: "nesw-resize" },
   { key: "s", left: 50, top: 100, cursor: "ns-resize" },
   { key: "se", left: 100, top: 100, cursor: "nwse-resize" }
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
 ];
 
 const IMAGE_HANDLES = [
@@ -138,7 +134,6 @@ const IMAGE_HANDLES = [
   { key: "sw", left: 0, top: 100, cursor: "nesw-resize" },
   { key: "s", left: 50, top: 100, cursor: "ns-resize" },
   { key: "se", left: 100, top: 100, cursor: "nwse-resize" }
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
 ];
 
 const TOOLS = [
@@ -164,7 +159,7 @@ const TOOLS = [
   { id: "page-numbers", name: "Page Numbers", desc: "Add footer numbering to every page.", accept: ".pdf,application/pdf", multiple: false },
   { id: "protect", name: "Protect PDF", tag: "LOCK", desc: "Lock PDF with AES-256-GCM passphrase.", accept: ".pdf,application/pdf", multiple: false },
   { id: "unlock", name: "Unlock PDF", tag: "SECURITY", desc: "Decrypt password-protected PDF locally.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "redact", name: "Redact & Scrub", tag: "PRIVACY", desc: "Black-out PII & strip PDF metadata.", accept: ".pdf,application/pdf", multiple: false }
+  { id: "redact", name: "Redact & Scrub", tag: "PRIVACY", desc: "Black-out PII & strip PDF metadata.", accept: ".pdf,application/pdf", multiple: false },
   { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
 ];
 
@@ -3964,7 +3959,6 @@ export default function App() {
 </div>
   );
 }
-
 
 
 

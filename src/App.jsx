@@ -548,6 +548,51 @@ export default function App() {
   const [splitThumbnails, setSplitThumbnails] = useState([]);
   const [splitTotalPages, setSplitTotalPages] = useState(1);
   const [files, setFiles] = useState([]);
+  function getActiveUploadFile() {
+    if (Array.isArray(files) && files.length > 0) {
+      const first = files[0];
+      if (first instanceof File) return first;
+      if (first && first.file instanceof File) return first.file;
+    }
+    if (Array.isArray(batchItems) && batchItems.length > 0) {
+      const bFirst = batchItems[0];
+      if (bFirst instanceof File) return bFirst;
+      if (bFirst && bFirst.file instanceof File) return bFirst.file;
+    }
+    const inputEl = document.querySelector("input[type='file']");
+    if (inputEl && inputEl.files && inputEl.files.length > 0) {
+      return inputEl.files[0];
+    }
+    return null;
+  }
+
+  function validateToolFile(file, kind) {
+    if (!file || !(file instanceof File) || file.size <= 0) {
+      if (kind === "pdf") {
+        throw new Error("Please select a PDF file before running PDF to Word.");
+      }
+      throw new Error("Please select a Word (.docx) file before running Word to PDF.");
+    }
+    const lowerName = String(file.name || "").toLowerCase();
+    const mime = String(file.type || "").toLowerCase();
+    if (kind === "pdf") {
+      const okExt = lowerName.endsWith(".pdf");
+      const okMime = !mime || mime === "application/pdf" || mime === "application/octet-stream";
+      if (!okExt || !okMime) {
+        throw new Error("Selected file is not a valid PDF (.pdf). Please choose a .pdf file.");
+      }
+    } else if (kind === "docx") {
+      const okExt = lowerName.endsWith(".docx");
+      const okMime =
+        !mime ||
+        mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        mime === "application/octet-stream";
+      if (!okExt || !okMime) {
+        throw new Error("Selected file is not a valid Word document (.docx). Please choose a .docx file.");
+      }
+    }
+    return file;
+  }
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
 
@@ -1889,11 +1934,7 @@ export default function App() {
           break;
         }
         case "pdf-to-word": {
-          const inputList = Array.isArray(batchItems) ? batchItems : [];
-          const selectedFile = inputList[0];
-          if (!selectedFile) {
-            throw new Error("Please select a PDF file before running PDF to Word.");
-          }
+          const selectedFile = validateToolFile(getActiveUploadFile(), "pdf");
           const safeBase = String(selectedFile.name || "document").replace(/\.[^/.]+$/, "");
           const buf = await selectedFile.arrayBuffer();
           const docxBytes = await convertPdfBufferToDocxBytes(buf, (pct) => {
@@ -1915,11 +1956,7 @@ export default function App() {
           break;
         }
         case "word-to-pdf": {
-          const inputList = Array.isArray(batchItems) ? batchItems : [];
-          const selectedFile = inputList[0];
-          if (!selectedFile) {
-            throw new Error("Please select a Word (.docx) file before running Word to PDF.");
-          }
+          const selectedFile = validateToolFile(getActiveUploadFile(), "docx");
           const safeBase = String(selectedFile.name || "document").replace(/\.[^/.]+$/, "");
           const buf = await selectedFile.arrayBuffer();
           const pdfBytes = await convertDocxBufferToPdfBytes(buf, (pct) => {

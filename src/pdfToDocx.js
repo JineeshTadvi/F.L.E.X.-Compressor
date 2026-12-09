@@ -16,153 +16,269 @@ import {
 
 const PT_TO_DXA = 20;
 
-function detectAlignment(minX, maxX, pageWidthPt, marginPt) {
+function clamp(num, min, max) {
+  return Math.max(min, Math.min(max, num));
+}
+
+function cleanXmlText(input) {
+  return String(input || "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+    .replace(/\u00A0/g, " ");
+}
+
+function rgbToHex(r, g, b) {
+  const toByte = (v) => {
+    const n = v <= 1 ? Math.round(clamp(v, 0, 1) * 255) : Math.round(clamp(v, 0, 255));
+    return n.toString(16).padStart(2, "0").toUpperCase();
+  };
+  return `${toByte(r)}${toByte(g)}${toByte(b)}`;
+}
+
+function cmykToHex(c, m, y, k) {
+  const cc = clamp(c <= 1 ? c : c / 100, 0, 1);
+  const mm = clamp(m <= 1 ? m : m / 100, 0, 1);
+  const yy = clamp(y <= 1 ? y : y / 100, 0, 1);
+  const kk = clamp(k <= 1 ? k : k / 100, 0, 1);
+  const r = (1 - cc) * (1 - kk);
+  const g = (1 - mm) * (1 - kk);
+  const b = (1 - yy) * (1 - kk);
+  return rgbToHex(r, g, b);
+}
+
+async function extractPageFillColors(page) {
+  // Map operator index -> hex color when fill color operators appear in page stream
+  const colorMap = new Map();
+  let currentHex = "111827";
+  try {
+    const ops = await page.getOperatorList();
+    if (!ops || !Array.isArray(ops.fnArray)) return colorMap;
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      const fn = ops.fnArray[i];
+      const args = ops.argsArray?.[i] || [];
+      if (fn === pdfjsLib.OPS.setFillRGBColor && args.length >= 3) {
+        currentHex = rgbToHex(args[0], args[1], args[2]);
+      } else if (fn === pdfjsLib.OPS.setFillGray && args.length >= 1) {
+        currentHex = rgbToHex(args[0], args[0], args[0]);
+      } else if (fn === pdfjsLib.OPS.setFillCMYKColor && args.length >= 4) {
+        currentHex = cmykToHex(args[0], args[1], args[2], args[3]);
+      } else if (fn === pdfjsLib.OPS.showText || fn === pdfjsLib.OPS.showSpacedText) {
+        colorMap.set(i, currentHex);
+      }
+    }
+  } catch {
+    // Fallback to default color if operator list unavailable
+  }
+  return colorMap;
+}
+
+function detectParagraphAlignment(minX, maxX, pageWidthPt, marginPt) {
   const usableWidth = Math.max(1, pageWidthPt - marginPt * 2);
-  const center = (minX + maxX) / 2;
-  const pageCenter = pageWidthPt / 2;
-  if (Math.abs(center - pageCenter) < usableWidth * 0.08 && maxX - minX < usableWidth * 0.85) {
+  const spanWidth = Math.max(0, maxX - minX);
+  const centerX = (minX + maxX) / 2;
+  const pageCenterX = pageWidthPt / 2;
+
+  if (spanWidth < usableWidth * 0.85 && Math.abs(centerX - pageCenterX) <= usableWidth * 0.08) {
     return AlignmentType.CENTER;
   }
-  if (maxX > pageWidthPt - marginPt - usableWidth * 0.05 && minX > marginPt + usableWidth * 0.35) {
+  if (minX > marginPt + usableWidth * 0.35 && maxX >= pageWidthPt - marginPt - usableWidth * 0.06) {
     return AlignmentType.RIGHT;
   }
   return AlignmentType.LEFT;
 }
 
-function groupItemsIntoLines(items, viewport) {
-  const mapped = [];
-  for (const it of items) {
-    if (!it || typeof it.str !== "string") continue;
-    const raw = it.str;
-    if (!raw.trim()) continue;
-    const tx = pdfjsLib.Util.transform(viewport.transform, it.transform);
-    const fontHeight = Math.hypot(tx[2], tx[3]) || Math.abs(it.height) || 10;
-    const x = tx[4];
-    const y = tx[5];
-    const w = Math.max(0, (it.width || 0) * (viewport.scale || 1));
-    const fontName = String(it.fontName || "").toLowerCase();
-    mapped.push({
-      str: raw,
+function collectPositionedSpans(items, viewport, defaultColorHex = "111827") {
+  const spans = [];
+  for (const item of items || []) {
+    if (!item || typeof item.str !== "string") continue;
+    const text = cleanXmlText(item.str);
+    if (!text.trim()) continue;
+
+    const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+    const fontPt = clamp(
+      Math.round((Math.hypot(tx[2], tx[3]) || Math.abs(item.height) || 10) * 10) / 10,
+      6,
+      72
+    );
+    const x = Number.isFinite(tx[4]) ? tx[4] : 0;
+    const y = Number.isFinite(tx[5]) ? tx[5] : 0;
+    const widthPt = Math.max(2, Math.abs(item.width || 0) * (viewport.scale || 1));
+    const fontName = String(item.fontName || "").toLowerCase();
+
+    spans.push({
+      text,
       x,
+      endX: x + widthPt,
       y,
-      w,
-      fontSizePt: Math.max(6, Math.round(fontHeight * 10) / 10),
+      widthPt,
+      fontPt,
+      colorHex: defaultColorHex,
       bold: /bold|black|heavy|semibold|demi/.test(fontName),
       italic: /italic|oblique/.test(fontName),
     });
   }
 
-  mapped.sort((a, b) => (Math.abs(a.y - b.y) > 4 ? a.y - b.y : a.x - b.x));
+  spans.sort((a, b) => (Math.abs(a.y - b.y) > 3 ? a.y - b.y : a.x - b.x));
+  return spans;
+}
 
+function groupSpansIntoLines(spans) {
   const lines = [];
-  for (const item of mapped) {
+  for (const span of spans) {
     let targetLine = null;
     for (let i = lines.length - 1; i >= 0; i--) {
-      const line = lines[i];
-      const tol = Math.max(3.5, Math.min(line.avgFontSize * 0.45, 8));
-      if (Math.abs(line.y - item.y) <= tol) {
-        targetLine = line;
+      const ln = lines[i];
+      const tol = clamp(Math.min(ln.avgFontPt * 0.4, 6), 2.5, 6);
+      if (Math.abs(ln.y - span.y) <= tol) {
+        targetLine = ln;
         break;
       }
-      if (item.y - line.y > 24) break;
+      if (span.y - ln.y > 24) break;
     }
 
     if (!targetLine) {
       lines.push({
-        y: item.y,
-        avgFontSize: item.fontSizePt,
-        items: [item],
+        y: span.y,
+        avgFontPt: span.fontPt,
+        spans: [span],
       });
     } else {
-      targetLine.items.push(item);
-      targetLine.items.sort((a, b) => a.x - b.x);
-      targetLine.avgFontSize =
-        targetLine.items.reduce((acc, cur) => acc + cur.fontSizePt, 0) / targetLine.items.length;
+      targetLine.spans.push(span);
+      targetLine.spans.sort((a, b) => a.x - b.x);
+      targetLine.avgFontPt =
+        targetLine.spans.reduce((acc, s) => acc + s.fontPt, 0) / targetLine.spans.length;
     }
   }
+  return lines;
+}
 
-  return lines.map((line) => {
-    const minX = Math.min(...line.items.map((i) => i.x));
-    const maxX = Math.max(...line.items.map((i) => i.x + i.w));
-    const runs = [];
-    for (const seg of line.items) {
-      const prev = runs[runs.length - 1];
-      const gap = prev ? seg.x - prev._endX : 0;
+function splitLineIntoColumnCells(lineSpans) {
+  const cells = [];
+  for (const sp of lineSpans) {
+    const prevCell = cells[cells.length - 1];
+    const gap = prevCell ? sp.x - prevCell.maxX : 0;
+
+    if (!prevCell || gap >= 22) {
+      cells.push({
+        minX: sp.x,
+        maxX: sp.endX,
+        fontPt: sp.fontPt,
+        runs: [
+          {
+            text: sp.text,
+            bold: sp.bold,
+            italic: sp.italic,
+            fontPt: sp.fontPt,
+            colorHex: sp.colorHex,
+            endX: sp.endX,
+          },
+        ],
+      });
+    } else {
+      prevCell.maxX = Math.max(prevCell.maxX, sp.endX);
+      prevCell.fontPt = Math.max(prevCell.fontPt, sp.fontPt);
+      const lastRun = prevCell.runs[prevCell.runs.length - 1];
       const needsSpace =
-        prev &&
-        !prev.text.endsWith(" ") &&
-        !seg.str.startsWith(" ") &&
-        gap > Math.max(1.5, seg.fontSizePt * 0.18);
-      const textToAdd = (needsSpace ? " " : "") + seg.str;
+        lastRun &&
+        !lastRun.text.endsWith(" ") &&
+        !sp.text.startsWith(" ") &&
+        gap > Math.max(1.2, sp.fontPt * 0.16);
+      const nextChunk = cleanXmlText((needsSpace ? " " : "") + sp.text);
+
       if (
-        prev &&
-        prev.bold === seg.bold &&
-        prev.italic === seg.italic &&
-        Math.abs(prev.fontSizePt - seg.fontSizePt) < 0.8
+        lastRun &&
+        lastRun.bold === sp.bold &&
+        lastRun.italic === sp.italic &&
+        lastRun.colorHex === sp.colorHex &&
+        Math.abs(lastRun.fontPt - sp.fontPt) < 0.8
       ) {
-        prev.text += textToAdd;
-        prev._endX = Math.max(prev._endX, seg.x + seg.w);
+        lastRun.text = cleanXmlText(lastRun.text + nextChunk);
+        lastRun.endX = Math.max(lastRun.endX, sp.endX);
       } else {
-        runs.push({
-          text: textToAdd,
-          bold: seg.bold,
-          italic: seg.italic,
-          fontSizePt: seg.fontSizePt,
-          _endX: seg.x + seg.w,
+        prevCell.runs.push({
+          text: nextChunk,
+          bold: sp.bold,
+          italic: sp.italic,
+          fontPt: sp.fontPt,
+          colorHex: sp.colorHex,
+          endX: sp.endX,
         });
       }
     }
-    return {
-      y: line.y,
-      minX,
-      maxX,
-      fontSizePt: line.avgFontSize,
-      runs,
-    };
-  });
+  }
+  return cells;
 }
 
-function buildRuns(lineRuns) {
-  return lineRuns.map(
+function makeTextRuns(runs) {
+  const valid = (runs || [])
+    .map((r) => ({ ...r, text: cleanXmlText(r.text) }))
+    .filter((r) => r.text.length > 0);
+  if (valid.length === 0) {
+    return [new TextRun({ text: " ", size: 20 })];
+  }
+  return valid.map(
     (r) =>
       new TextRun({
         text: r.text,
-        bold: r.bold,
-        italics: r.italic,
-        size: Math.max(12, Math.round(r.fontSizePt * 2)),
+        bold: Boolean(r.bold),
+        italics: Boolean(r.italic),
+        color: r.colorHex || "111827",
+        size: Math.max(12, Math.round(r.fontPt * 2)),
       })
   );
 }
 
-function isTabularRow(line, nextLine) {
-  if (!line || !nextLine) return false;
-  if (line.runs.length < 2 || nextLine.runs.length < 2) return false;
-  return Math.abs(nextLine.y - line.y) < Math.max(28, line.fontSizePt * 2.4);
+function computeTableColumnWidths(rows, contentWidthPt) {
+  const colCount = Math.max(2, ...rows.map((r) => r.cells.length));
+  const minByCol = Array.from({ length: colCount }, () => Infinity);
+  const maxByCol = Array.from({ length: colCount }, () => -Infinity);
+
+  for (const row of rows) {
+    for (let c = 0; c < row.cells.length; c++) {
+      const cell = row.cells[c];
+      if (cell.minX < minByCol[c]) minByCol[c] = cell.minX;
+      if (cell.maxX > maxByCol[c]) maxByCol[c] = cell.maxX;
+    }
+  }
+
+  const rawWidths = [];
+  for (let c = 0; c < colCount; c++) {
+    const hasSpan =
+      Number.isFinite(minByCol[c]) && Number.isFinite(maxByCol[c]) && maxByCol[c] > minByCol[c];
+    rawWidths.push(hasSpan ? Math.max(36, maxByCol[c] - minByCol[c] + 10) : contentWidthPt / colCount);
+  }
+
+  const rawSum = rawWidths.reduce((a, b) => a + b, 0) || 1;
+  const totalDxa = Math.max(1440, Math.round(contentWidthPt * PT_TO_DXA));
+  const widthsDxa = rawWidths.map((w) => Math.max(480, Math.round((w / rawSum) * totalDxa)));
+
+  const delta = totalDxa - widthsDxa.reduce((a, b) => a + b, 0);
+  widthsDxa[widthsDxa.length - 1] = Math.max(480, widthsDxa[widthsDxa.length - 1] + delta);
+  return widthsDxa;
 }
 
 async function extractPageImages(page, contentWidthPt) {
-  const images = [];
+  const extracted = [];
   try {
     const ops = await page.getOperatorList();
-    if (!ops || !Array.isArray(ops.fnArray)) return images;
-    const seen = new Set();
+    if (!ops || !Array.isArray(ops.fnArray)) return extracted;
+    const seenKeys = new Set();
 
-    for (let idx = 0; idx < ops.fnArray.length; idx++) {
-      const fn = ops.fnArray[idx];
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      const fn = ops.fnArray[i];
       if (
         fn !== pdfjsLib.OPS.paintImageXObject &&
         fn !== pdfjsLib.OPS.paintInlineImageXObject
       ) {
         continue;
       }
-      const arg = ops.argsArray?.[idx]?.[0];
-      if (!arg || seen.has(arg)) continue;
-      seen.add(arg);
+      const key = ops.argsArray?.[i]?.[0];
+      if (!key || seenKeys.has(key)) continue;
+      seenKeys.add(key);
 
-      const imgObj = await new Promise((resolve) => {
+      const obj = await new Promise((resolve) => {
         try {
-          if (page.objs?.has?.(arg)) {
-            page.objs.get(arg, (obj) => resolve(obj));
+          if (page.objs?.has?.(key)) {
+            page.objs.get(key, (val) => resolve(val));
           } else {
             resolve(null);
           }
@@ -171,29 +287,28 @@ async function extractPageImages(page, contentWidthPt) {
         }
       });
 
-      if (!imgObj || !imgObj.width || !imgObj.height) continue;
+      if (!obj || !obj.width || !obj.height) continue;
 
       const canvas = document.createElement("canvas");
-      canvas.width = imgObj.width;
-      canvas.height = imgObj.height;
+      canvas.width = Math.max(1, Math.round(obj.width));
+      canvas.height = Math.max(1, Math.round(obj.height));
       const ctx = canvas.getContext("2d");
 
-      if (imgObj.bitmap) {
-        ctx.drawImage(imgObj.bitmap, 0, 0);
-      } else if (imgObj.data) {
-        const imgData = ctx.createImageData(imgObj.width, imgObj.height);
-        const src = imgObj.data;
+      if (obj.bitmap) {
+        ctx.drawImage(obj.bitmap, 0, 0);
+      } else if (obj.data) {
+        const imgData = ctx.createImageData(canvas.width, canvas.height);
+        const src = obj.data;
         const dst = imgData.data;
         if (src.length === dst.length) {
           dst.set(src);
         } else {
-          // Convert RGB (3 bytes/px) to RGBA (4 bytes/px)
-          let j = 0;
-          for (let k = 0; k < src.length && j < dst.length; k += 3) {
-            dst[j++] = src[k];
-            dst[j++] = src[k + 1];
-            dst[j++] = src[k + 2];
-            dst[j++] = 255;
+          let d = 0;
+          for (let s = 0; s + 2 < src.length && d + 3 < dst.length; s += 3) {
+            dst[d++] = src[s];
+            dst[d++] = src[s + 1];
+            dst[d++] = src[s + 2];
+            dst[d++] = 255;
           }
         }
         ctx.putImageData(imgData, 0, 0);
@@ -202,104 +317,126 @@ async function extractPageImages(page, contentWidthPt) {
       }
 
       const dataUrl = canvas.toDataURL("image/png");
-      const b64 = dataUrl.split(",")[1] || "";
-      const bin = atob(b64);
+      const base64 = dataUrl.split(",")[1];
+      if (!base64) continue;
+      const bin = atob(base64);
       const bytes = new Uint8Array(bin.length);
       for (let b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+      if (bytes.length < 16) continue;
 
-      const maxW = Math.min(contentWidthPt, 320);
-      const scale = Math.min(1, maxW / Math.max(1, imgObj.width));
-      images.push({
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const maxW = Math.min(contentWidthPt, 280);
+      const maxH = 240;
+      let drawW = Math.min(maxW, canvas.width);
+      let drawH = drawW / aspect;
+      if (drawH > maxH) {
+        drawH = maxH;
+        drawW = drawH * aspect;
+      }
+
+      extracted.push({
         bytes,
-        width: Math.max(36, Math.round(imgObj.width * scale)),
-        height: Math.max(24, Math.round(imgObj.height * scale)),
+        width: Math.max(24, Math.round(drawW)),
+        height: Math.max(18, Math.round(drawH)),
       });
     }
   } catch {
-    // Fallback gracefully if an image object cannot be read directly
+    // Ignore unreadable image streams safely
   }
-  return images;
+  return extracted;
 }
 
 export async function convertPdfBufferToDocxBytes(pdfArrayBuffer, onProgress) {
-  const copy =
+  const bytesCopy =
     pdfArrayBuffer instanceof Uint8Array
       ? pdfArrayBuffer.slice()
       : new Uint8Array(pdfArrayBuffer).slice();
-  const loadingTask = pdfjsLib.getDocument({ data: copy });
-  const pdfDoc = await loadingTask.promise;
-  const numPages = pdfDoc.numPages;
+
+  const pdfDoc = await pdfjsLib.getDocument({ data: bytesCopy }).promise;
+  const pageCount = Math.max(1, pdfDoc.numPages);
   const sections = [];
 
-  for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
     if (typeof onProgress === "function") {
-      onProgress(Math.round(((pageNum - 1) / Math.max(1, numPages)) * 85) + 5);
+      onProgress(Math.round(((pageNumber - 1) / pageCount) * 85) + 5);
     }
 
-    const page = await pdfDoc.getPage(pageNum);
-    const baseViewport = page.getViewport({ scale: 1.0 });
-    const pageWidthPt = baseViewport.width;
-    const pageHeightPt = baseViewport.height;
+    const page = await pdfDoc.getPage(pageNumber);
+    const viewport = page.getViewport({ scale: 1.0 });
+    const pageWidthPt = clamp(viewport.width || 612, 200, 2000);
+    const pageHeightPt = clamp(viewport.height || 792, 200, 2000);
     const isLandscape = pageWidthPt > pageHeightPt;
 
-    const marginPt = 36;
-    const marginDxa = marginPt * PT_TO_DXA;
+    const marginPt = 24;
+    const marginDxa = Math.round(marginPt * PT_TO_DXA);
     const contentWidthPt = Math.max(120, pageWidthPt - marginPt * 2);
 
-    const textContent = await page.getTextContent();
-    const lines = groupItemsIntoLines(textContent.items || [], baseViewport);
+    const colorMap = await extractPageFillColors(page);
+    const firstColor = colorMap.values().next().value || "111827";
 
-    const children = [];
-    let i = 0;
+    const textContent = await page.getTextContent();
+    const spans = collectPositionedSpans(textContent.items || [], viewport, firstColor);
+    const lines = groupSpansIntoLines(spans);
+
+    const sectionChildren = [];
+    let lineIdx = 0;
     let prevY = null;
 
-    while (i < lines.length) {
+    while (lineIdx < lines.length) {
+      const curLine = lines[lineIdx];
+      const curCells = splitLineIntoColumnCells(curLine.spans);
+      const nextLine = lines[lineIdx + 1];
+      const nextCells = nextLine ? splitLineIntoColumnCells(nextLine.spans) : [];
+
       if (
-        i + 1 < lines.length &&
-        lines[i].runs.length >= 2 &&
-        lines[i + 1].runs.length >= 2 &&
-        isTabularRow(lines[i], lines[i + 1])
+        curCells.length >= 2 &&
+        nextCells.length >= 2 &&
+        Math.abs(nextLine.y - curLine.y) < 36
       ) {
         const tableRows = [];
-        const colCount = Math.max(lines[i].runs.length, lines[i + 1].runs.length);
-        const cellWidthDxa = Math.floor((contentWidthPt * PT_TO_DXA) / colCount);
+        while (lineIdx < lines.length) {
+          const ln = lines[lineIdx];
+          const rowCells = splitLineIntoColumnCells(ln.spans);
+          if (rowCells.length < 2) break;
+          if (tableRows.length > 0 && ln.y - tableRows[tableRows.length - 1].y > 42) break;
+          tableRows.push({
+            y: ln.y,
+            fontPt: ln.avgFontPt,
+            cells: rowCells,
+          });
+          lineIdx++;
+        }
 
-        while (i < lines.length && lines[i].runs.length >= 2) {
-          const rowLines = lines[i].runs;
+        const colWidthsDxa = computeTableColumnWidths(tableRows, contentWidthPt);
+        const totalTableDxa = colWidthsDxa.reduce((a, b) => a + b, 0);
+        const colCount = colWidthsDxa.length;
+
+        const docxRows = tableRows.map((tRow) => {
           const cells = [];
           for (let c = 0; c < colCount; c++) {
-            const runObj = rowLines[c];
+            const cellSpec = tRow.cells[c];
             cells.push(
               new TableCell({
-                width: { size: cellWidthDxa, type: WidthType.DXA },
+                width: { size: colWidthsDxa[c], type: WidthType.DXA },
+                margins: { top: 30, bottom: 30, left: 60, right: 60 },
                 children: [
                   new Paragraph({
-                    children: runObj
-                      ? [
-                          new TextRun({
-                            text: runObj.text.trim(),
-                            bold: runObj.bold,
-                            italics: runObj.italic,
-                            size: Math.max(12, Math.round(runObj.fontSizePt * 2)),
-                          }),
-                        ]
-                      : [new TextRun("")],
+                    spacing: { before: 0, after: 0 },
+                    children: cellSpec ? makeTextRuns(cellSpec.runs) : [new TextRun({ text: " ", size: 20 })],
                   }),
                 ],
               })
             );
           }
-          tableRows.push(new TableRow({ children: cells }));
-          if (i + 1 < lines.length && !isTabularRow(lines[i], lines[i + 1])) {
-            i++;
-            break;
-          }
-          i++;
-        }
+          return new TableRow({
+            children: cells,
+          });
+        });
 
-        children.push(
+        sectionChildren.push(
           new Table({
-            width: { size: contentWidthPt * PT_TO_DXA, type: WidthType.DXA },
+            columnWidths: colWidthsDxa,
+            width: { size: totalTableDxa, type: WidthType.DXA },
             borders: {
               top: { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" },
               bottom: { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" },
@@ -308,37 +445,41 @@ export async function convertPdfBufferToDocxBytes(pdfArrayBuffer, onProgress) {
               insideHorizontal: { style: BorderStyle.SINGLE, size: 4, color: "E2E8F0" },
               insideVertical: { style: BorderStyle.SINGLE, size: 4, color: "E2E8F0" },
             },
-            rows: tableRows,
+            rows: docxRows,
           })
         );
-        prevY = lines[Math.min(i - 1, lines.length - 1)]?.y ?? prevY;
+
+        prevY = tableRows[tableRows.length - 1]?.y ?? prevY;
         continue;
       }
 
-      const line = lines[i];
-      const spacingBeforePt =
-        prevY !== null ? Math.max(0, Math.min(24, (line.y - prevY - line.fontSizePt) * 0.6)) : 0;
+      const allRuns = curCells.flatMap((c) => c.runs);
+      const minX = Math.min(...curCells.map((c) => c.minX));
+      const maxX = Math.max(...curCells.map((c) => c.maxX));
+      const deltaY = prevY !== null ? curLine.y - prevY : curLine.avgFontPt * 1.2;
+      const beforePt = prevY !== null ? clamp(deltaY - curLine.avgFontPt * 1.05, 0, 12) : 0;
 
-      children.push(
+      sectionChildren.push(
         new Paragraph({
-          alignment: detectAlignment(line.minX, line.maxX, pageWidthPt, marginPt),
+          alignment: detectParagraphAlignment(minX, maxX, pageWidthPt, marginPt),
           spacing: {
-            before: Math.round(spacingBeforePt * PT_TO_DXA),
-            after: Math.round(Math.max(2, line.fontSizePt * 0.25) * PT_TO_DXA),
+            before: Math.round(beforePt * PT_TO_DXA),
+            after: Math.round(clamp(curLine.avgFontPt * 0.1, 1, 3) * PT_TO_DXA),
           },
-          children: buildRuns(line.runs),
+          children: makeTextRuns(allRuns),
         })
       );
-      prevY = line.y;
-      i++;
+
+      prevY = curLine.y;
+      lineIdx++;
     }
 
     const pageImages = await extractPageImages(page, contentWidthPt);
     for (const img of pageImages) {
-      children.push(
+      sectionChildren.push(
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { before: 100, after: 100 },
+          spacing: { before: 40, after: 40 },
           children: [
             new ImageRun({
               type: "png",
@@ -350,16 +491,16 @@ export async function convertPdfBufferToDocxBytes(pdfArrayBuffer, onProgress) {
       );
     }
 
-    if (children.length === 0) {
-      children.push(new Paragraph({ children: [new TextRun("")] }));
+    if (sectionChildren.length === 0) {
+      sectionChildren.push(new Paragraph({ children: [new TextRun({ text: " ", size: 20 })] }));
     }
 
     sections.push({
       properties: {
         page: {
           size: {
-            width: Math.max(1440, Math.round(pageWidthPt * PT_TO_DXA)),
-            height: Math.max(1440, Math.round(pageHeightPt * PT_TO_DXA)),
+            width: clamp(Math.round(pageWidthPt * PT_TO_DXA), 1440, 31680),
+            height: clamp(Math.round(pageHeightPt * PT_TO_DXA), 1440, 31680),
             orientation: isLandscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
           },
           margin: {
@@ -370,7 +511,7 @@ export async function convertPdfBufferToDocxBytes(pdfArrayBuffer, onProgress) {
           },
         },
       },
-      children,
+      children: sectionChildren,
     });
   }
 
@@ -379,6 +520,6 @@ export async function convertPdfBufferToDocxBytes(pdfArrayBuffer, onProgress) {
   if (typeof onProgress === "function") {
     onProgress(98);
   }
-  const buf = await blob.arrayBuffer();
-  return new Uint8Array(buf);
+  const outBuf = await blob.arrayBuffer();
+  return new Uint8Array(outBuf);
 }

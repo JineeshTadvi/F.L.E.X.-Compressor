@@ -1,7 +1,8 @@
-﻿import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
+import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
 import JSZip from "jszip";
 import * as XLSX from "xlsx";
+import { excelToPDF as convertExcelToPDF, pdfToExcel as convertPdfToExcel } from "./excelConverters.js";
 import { createWorker } from "tesseract.js";
 import { validatePdfFile, encryptBytes } from "./security.js";
 
@@ -450,32 +451,7 @@ export async function pdfToWord(file) {
 }
 
 export async function pdfToExcel(file) {
-  const { pages } = await extractStructuredPages(file);
-  if (!pages.some((p) => p.length)) {
-    throw new Error("No selectable text found. Run OCR PDF on scanned PDFs first.");
-  }
-  const wb = XLSX.utils.book_new();
-  pages.forEach((rows, pageIdx) => {
-    const aoa = rows.map((row) => {
-      const cells = [];
-      let prevEnd = null;
-      for (const c of row.cells) {
-        if (prevEnd !== null && c.x - prevEnd > 18) {
-          cells.push(c.text.trim());
-        } else if (cells.length === 0) {
-          cells.push(c.text.trim());
-        } else {
-          cells[cells.length - 1] += " " + c.text.trim();
-        }
-        prevEnd = c.x + c.text.length * 4.5;
-      }
-      return cells;
-    });
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    XLSX.utils.book_append_sheet(wb, ws, `Page_${pageIdx + 1}`);
-  });
-  const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
-  return new Uint8Array(out);
+  return convertPdfToExcel(file);
 }
 
 export async function ocrPDF(file, lang = "eng", options = {}) {
@@ -700,49 +676,7 @@ export async function wordToPDF(file) {
 }
 
 export async function excelToPDF(file) {
-  if (!file) throw new Error("Choose an Excel (.xlsx/.xls) or CSV file.");
-  if (file.size > MAX_FILE_MB * 1024 * 1024) {
-    throw new Error(`"${file.name}" exceeds the ${MAX_FILE_MB} MB safety limit.`);
-  }
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array" });
-  if (!wb.SheetNames.length) throw new Error("No sheets found in spreadsheet.");
-
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const boldFont = await doc.embedFont(StandardFonts.HelveticaBold);
-  const margin = 40;
-  const fontSize = 9.5;
-  const rowHeight = 15;
-
-  for (const sheetName of wb.SheetNames) {
-    const ws = wb.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false });
-    let page = doc.addPage([841.89, 595.28]);
-    let y = page.getHeight() - margin;
-
-    page.drawText(toWinAnsiSafe(`Sheet: ${sheetName}`), {
-      x: margin,
-      y,
-      size: 12,
-      font: boldFont,
-      color: rgb(0.91, 0.28, 0.33)
-    });
-    y -= 22;
-
-    for (const r of rows) {
-      if (!Array.isArray(r) || !r.length) continue;
-      if (y < margin + rowHeight) {
-        page = doc.addPage([841.89, 595.28]);
-        y = page.getHeight() - margin;
-      }
-      const rowText = toWinAnsiSafe(r.map((c) => (c == null ? "" : String(c))).join("  |  ")).slice(0, 140);
-      page.drawText(rowText, { x: margin, y, size: fontSize, font, color: rgb(0.15, 0.2, 0.3) });
-      y -= rowHeight;
-    }
-  }
-
-  return await doc.save();
+  return convertExcelToPDF(file);
 }
 
 export async function compressImage(file, { quality = 0.72, maxWidth = 1920 } = {}) {
@@ -1611,10 +1545,3 @@ export async function batchUnlockToPdfZip(fileList, password, onProgress = null)
     zipFilename: "flex-unlocked-pdfs.zip"
   };
 }
-
-
-
-
-
-
-

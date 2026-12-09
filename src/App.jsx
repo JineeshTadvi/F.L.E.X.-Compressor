@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { runPdfToWord, runWordToPdf, runPdfToExcel, runExcelToPdf, runPdfToPowerPoint, runPowerPointToPdf } from "./formatConverters.js";
 import { convertDocxBufferToPdfBytes } from "./docxToPdf.js";
 import { convertPdfBufferToDocxBytes } from "./pdfToDocx.js";
 import {
@@ -168,7 +169,7 @@ const TOOLS = [
 
 function renderToolIcon(toolId, size = 18) {
   switch (toolId) {
-    case "merge": return <Layers size={size} />;
+        case "merge": return <Layers size={size} />;
     case "compress": return <Minimize2 size={size} />;
     case "pdf-to-word": return <FileText size={size} />;
     case "word-to-pdf": return <FilePlus2 size={size} />;
@@ -1923,6 +1924,56 @@ export default function App() {
 
     try {
       switch (activeTool.id) {
+                case "pdf-to-word": {
+          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
+          const out = await runPdfToWord(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
+          const base = String(f?.name || "document").replace(/\.[^/.]+$/, "");
+          downloadBytes(out, `${base}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
+          break;
+        }
+        case "word-to-pdf": {
+          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
+          const out = await runWordToPdf(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
+          const base = String(f?.name || "document").replace(/\.[^/.]+$/, "");
+          downloadBytes(out, `${base}.pdf`, "application/pdf");
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
+          break;
+        }
+        case "pdf-to-excel": {
+          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
+          const out = await runPdfToExcel(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
+          const base = String(f?.name || "document").replace(/\.[^/.]+$/, "");
+          downloadBytes(out, `${base}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
+          break;
+        }
+        case "excel-to-pdf": {
+          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
+          const out = await runExcelToPdf(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
+          const base = String(f?.name || "spreadsheet").replace(/\.[^/.]+$/, "");
+          downloadBytes(out, `${base}.pdf`, "application/pdf");
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
+          break;
+        }
+        case "pdf-to-pptx":
+        case "pdf-to-powerpoint": {
+          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
+          const out = await runPdfToPowerPoint(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
+          const base = String(f?.name || "presentation").replace(/\.[^/.]+$/, "");
+          downloadBytes(out, `${base}.pptx`, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
+          break;
+        }
+        case "pptx-to-pdf":
+        case "powerpoint-to-pdf": {
+          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
+          const out = await runPowerPointToPdf(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
+          const base = String(f?.name || "presentation").replace(/\.[^/.]+$/, "");
+          downloadBytes(out, `${base}.pdf`, "application/pdf");
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
+          break;
+        }
         case "merge": {
           const out = await mergePDFs(files);
           downloadBytes(out, `${baseName}-merged.pdf`);
@@ -1933,50 +1984,8 @@ export default function App() {
           downloadBytes(out, `${baseName}-compressed.pdf`);
           break;
         }
-        case "pdf-to-word": {
-          const selectedFile = validateToolFile(getActiveUploadFile(), "pdf");
-          const safeBase = String(selectedFile.name || "document").replace(/\.[^/.]+$/, "");
-          const buf = await selectedFile.arrayBuffer();
-          const docxBytes = await convertPdfBufferToDocxBytes(buf, (pct) => {
-            if (typeof setProcessProgress === "function") setProcessProgress(pct);
-          });
-          const outName = `${safeBase}.docx`;
-          if (typeof downloadBytes === "function") {
-            downloadBytes(docxBytes, outName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-          } else {
-            const blob = new Blob([docxBytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = outName;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1500);
-          }
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
-        case "word-to-pdf": {
-          const selectedFile = validateToolFile(getActiveUploadFile(), "docx");
-          const safeBase = String(selectedFile.name || "document").replace(/\.[^/.]+$/, "");
-          const buf = await selectedFile.arrayBuffer();
-          const pdfBytes = await convertDocxBufferToPdfBytes(buf, (pct) => {
-            if (typeof setProcessProgress === "function") setProcessProgress(pct);
-          });
-          const outName = `${safeBase}.pdf`;
-          if (typeof downloadBytes === "function") {
-            downloadBytes(pdfBytes, outName, "application/pdf");
-          } else {
-            const blob = new Blob([pdfBytes], { type: "application/pdf" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = outName;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1500);
-          }
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
+        
+        
         case "jpg-to-pdf": {
           const out = await jpgToPDF(files);
           downloadBytes(out, `${baseName}-jpg.pdf`);
@@ -2082,20 +2091,8 @@ export default function App() {
           downloadBytes(out, `${baseName}-rotated.pdf`);
           break;
         }
-        case "pdf-to-excel": {
-          const out = await pdfToExcel(f0);
-          downloadBytes(
-            out,
-            `${baseName}.xlsx`,
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          );
-          break;
-        }
-        case "excel-to-pdf": {
-          const out = await excelToPDF(f0);
-          downloadBytes(out, `${baseName}-sheet.pdf`);
-          break;
-        }
+        
+        
         case "ocr": {
           const txt = await ocrPDF(f0, ocrLang);
           const bytes = new TextEncoder().encode(txt);

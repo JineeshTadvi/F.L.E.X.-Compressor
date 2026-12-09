@@ -44,7 +44,8 @@ import {
   ScanText,
   Droplets,
   Hash,
-  EyeOff
+  EyeOff,
+  QrCode
 } from "lucide-react";
 import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
@@ -82,6 +83,7 @@ import {
   downloadBlob
 } from "./pdfTools.js";
 import { enforceZeroEgress, validatePdfFile } from "./security.js";
+import { QrCodeGeneratorModal } from "./qrGeneratorTool.jsx";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -156,6 +158,7 @@ const TOOLS = [
   { id: "protect", name: "Protect PDF", tag: "LOCK", desc: "Lock PDF with AES-256-GCM passphrase.", accept: ".pdf,application/pdf", multiple: false },
   { id: "unlock", name: "Unlock PDF", tag: "SECURITY", desc: "Decrypt password-protected PDF locally.", accept: ".pdf,application/pdf", multiple: false },
   { id: "redact", name: "Redact & Scrub", tag: "PRIVACY", desc: "Black-out PII & strip PDF metadata.", accept: ".pdf,application/pdf", multiple: false },
+  { id: "qr-code", name: "QR Code Generator", tag: "LOCAL", desc: "Generate QR codes locally in your browser with PNG export." },
 ];
 
 function renderToolIcon(toolId, size = 18) {
@@ -180,6 +183,7 @@ function renderToolIcon(toolId, size = 18) {
     case "protect": return <LockIcon size={size} />;
     case "unlock": return <UnlockIcon size={size} />;
     case "redact": return <EyeOff size={size} />;
+    case "qr-code": return <QrCode size={size} />;
     default: return <FileText size={size} />;
   }
 }
@@ -410,10 +414,13 @@ async function applyVisualEditsToPdf(file, items, strokes, pageMetaList) {
   return await doc.save();
 }
 
+
+
 export default function App() {
   const PROGRESS_TOOLS = ["protect", "unlock", "compress"];
   const [processProgress, setProcessProgress] = React.useState(null);
   const [navOpen, setNavOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
 
   const [batchItems, setBatchItems] = useState([]);
   const [batchBusy, setBatchBusy] = useState(false);
@@ -1286,6 +1293,11 @@ export default function App() {
   }
 
   function openTool(tool) {
+    if (tool?.id === "qr-code") {
+      setNavOpen(false);
+      setQrModalOpen(true);
+      return;
+    }
     resetTemporaryState();
     setActiveTool(tool); setProcessProgress(null);
     setNavOpen(false);
@@ -2497,7 +2509,7 @@ export default function App() {
             </p>
             <div className="hero-actions">
               <a className="primary-btn" href="#tools">
-                Explore 19 Tools
+                Explore 20 Tools
               </a>
               <span className="no-account">
                 <Shield size={15} />
@@ -2512,7 +2524,7 @@ export default function App() {
                 <h2>Everything runs in your browser</h2>
                 <p>Sorted by most popular tools first. Up to {MAX_FILE_MB} MB per file.</p>
               </div>
-              <span className="tool-count">19 Local Tools</span>
+              <span className="tool-count">20 Local Tools</span>
             </div>
 
             <div className="tool-grid">
@@ -3966,33 +3978,7 @@ export default function App() {
                   )}
                 </div>
               )}
-</div>
+      <QrCodeGeneratorModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} />
+    </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

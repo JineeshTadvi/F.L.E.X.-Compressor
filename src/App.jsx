@@ -1889,11 +1889,17 @@ export default function App() {
           break;
         }
         case "pdf-to-word": {
-          const buf = await file.arrayBuffer();
+          const inputList = Array.isArray(batchItems) ? batchItems : [];
+          const selectedFile = inputList[0];
+          if (!selectedFile) {
+            throw new Error("Please select a PDF file before running PDF to Word.");
+          }
+          const safeBase = String(selectedFile.name || "document").replace(/\.[^/.]+$/, "");
+          const buf = await selectedFile.arrayBuffer();
           const docxBytes = await convertPdfBufferToDocxBytes(buf, (pct) => {
             if (typeof setProcessProgress === "function") setProcessProgress(pct);
           });
-          const outName = `${baseName || "document"}.docx`;
+          const outName = `${safeBase}.docx`;
           if (typeof downloadBytes === "function") {
             downloadBytes(docxBytes, outName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
           } else {
@@ -1909,11 +1915,17 @@ export default function App() {
           break;
         }
         case "word-to-pdf": {
-          const buf = await file.arrayBuffer();
+          const inputList = Array.isArray(batchItems) ? batchItems : [];
+          const selectedFile = inputList[0];
+          if (!selectedFile) {
+            throw new Error("Please select a Word (.docx) file before running Word to PDF.");
+          }
+          const safeBase = String(selectedFile.name || "document").replace(/\.[^/.]+$/, "");
+          const buf = await selectedFile.arrayBuffer();
           const pdfBytes = await convertDocxBufferToPdfBytes(buf, (pct) => {
             if (typeof setProcessProgress === "function") setProcessProgress(pct);
           });
-          const outName = `${baseName || "document"}.pdf`;
+          const outName = `${safeBase}.pdf`;
           if (typeof downloadBytes === "function") {
             downloadBytes(pdfBytes, outName, "application/pdf");
           } else {

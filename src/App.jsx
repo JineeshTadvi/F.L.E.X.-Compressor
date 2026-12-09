@@ -33,15 +33,11 @@ import {
   ArrowUp,
   ArrowDown,
   Minimize2,
-  FilePlus2,
   Scissors,
   Images,
   Pencil,
   FileOutput,
   ArrowUpDown,
-  Table,
-  Sheet,
-  ScanText,
   Droplets,
   Hash,
   EyeOff,
@@ -66,13 +62,8 @@ import {
   addPageNumbers,
   compressPDF,
   pdfToText,
-  pdfToWord,
-  pdfToExcel,
-  ocrPDF,
   unlockPDF, batchProtectToVaultZip, batchUnlockToPdfZip, protectPDFToVault, unlockPDFOrVault,
   redactAndScrubPDF,
-  wordToPDF,
-  excelToPDF,
   compressImage,
   extractPagesPDF,
   organizePDF,
@@ -2040,14 +2031,6 @@ export default function App() {
           downloadBytes(out, `${baseName}-rotated.pdf`);
           break;
         }
-        
-        
-        case "ocr": {
-          const txt = await ocrPDF(f0, ocrLang);
-          const bytes = new TextEncoder().encode(txt);
-          downloadBytes(bytes, `${baseName}-ocr.txt`, "text/plain;charset=utf-8");
-          break;
-        }
         case "pdf-to-text": {
           const txt = await pdfToText(f0);
           const bytes = new TextEncoder().encode(txt);
@@ -3693,18 +3676,6 @@ export default function App() {
                     type="text"
                     value={watermarkText}
                     onChange={(e) => setWatermarkText(e.target.value)}
-                  />
-                </label>
-              )}
-
-              {activeTool.id === "ocr" && (
-                <label>
-                  OCR Language
-                  <input
-                    type="text"
-                    value={ocrLang}
-                    onChange={(e) => setOcrLang(e.target.value)}
-                    placeholder="eng"
                   />
                 </label>
               )}

@@ -1,4 +1,4 @@
-# F.L.E.X. PDF — Zero-Trust Local PDF Studio
+# F.L.E.X. Compressor — Zero-Trust Local PDF Studio
 
 Run:
 ```bash

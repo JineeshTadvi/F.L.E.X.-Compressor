@@ -1,6 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { convertDocxBufferToPdfBytes } from "./docxToPdf.js";
-import { convertPdfBufferToDocxBytes } from "./pdfToDocx.js";
 import {
   FileText,
   Lock,
@@ -141,8 +139,6 @@ const IMAGE_HANDLES = [
 const TOOLS = [
   { id: "merge", name: "Merge PDF", tag: "POPULAR", desc: "Combine multiple PDFs in custom order.", accept: ".pdf,application/pdf", multiple: true },
   { id: "compress", name: "Compress PDF", tag: "POPULAR", desc: "Lossless, balanced, or strong shrink.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "pdf-to-word", name: "PDF to Word", tag: "POPULAR", desc: "Convert PDF text & headings to .docx.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "word-to-pdf", name: "Word to PDF", tag: "POPULAR", desc: "Convert .docx documents into PDF pages.", accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document", multiple: false },
   { id: "jpg-to-pdf", name: "JPG to PDF", tag: "POPULAR", desc: "Convert JPG/JPEG photos into a PDF.", accept: "image/jpeg,.jpg,.jpeg", multiple: true },
   { id: "split", name: "Split PDF", tag: "POPULAR", desc: "Extract exact pages or page ranges.", accept: ".pdf,application/pdf", multiple: false },
   { id: "pdf-to-png", name: "PDF to PNG ZIP", desc: "Render every page to high-DPI PNG.", accept: ".pdf,application/pdf", multiple: false },
@@ -154,24 +150,18 @@ const TOOLS = [
   { id: "organize-pdf", name: "Organize PDF", desc: "Reorder or duplicate pages (e.g. 2,1,3).", accept: ".pdf,application/pdf", multiple: false },
   { id: "remove-pages", name: "Remove Pages", desc: "Delete unwanted pages cleanly.", accept: ".pdf,application/pdf", multiple: false },
   { id: "rotate", name: "Rotate PDF", desc: "Rotate all pages 90°, 180°, or 270°.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "pdf-to-excel", name: "PDF to Excel", desc: "Detect rows & columns into .xlsx.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "excel-to-pdf", name: "Excel to PDF", desc: "Export .xlsx/.csv sheets to PDF.", accept: ".xlsx,.xls,.csv", multiple: false },
   { id: "pdf-to-text", name: "PDF to Text", desc: "Extract clean UTF-8 text from PDFs.", accept: ".pdf,application/pdf", multiple: false },
   { id: "watermark", name: "Add Watermark", desc: "Stamp diagonal text across pages.", accept: ".pdf,application/pdf", multiple: false },
   { id: "page-numbers", name: "Page Numbers", desc: "Add footer numbering to every page.", accept: ".pdf,application/pdf", multiple: false },
   { id: "protect", name: "Protect PDF", tag: "LOCK", desc: "Lock PDF with AES-256-GCM passphrase.", accept: ".pdf,application/pdf", multiple: false },
   { id: "unlock", name: "Unlock PDF", tag: "SECURITY", desc: "Decrypt password-protected PDF locally.", accept: ".pdf,application/pdf", multiple: false },
   { id: "redact", name: "Redact & Scrub", tag: "PRIVACY", desc: "Black-out PII & strip PDF metadata.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "pptx-to-pdf", name: "PowerPoint to PDF", tag: "PDF", desc: "Convert PowerPoint (.pptx) slides into a PDF locally.", accept: ".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint", multiple: false }
 ];
 
 function renderToolIcon(toolId, size = 18) {
   switch (toolId) {
         case "merge": return <Layers size={size} />;
     case "compress": return <Minimize2 size={size} />;
-    case "pdf-to-word": return <FileText size={size} />;
-    case "word-to-pdf": return <FilePlus2 size={size} />;
     case "jpg-to-pdf": return <ImageIcon size={size} />;
     case "split": return <Scissors size={size} />;
     case "pdf-to-png": return <Images size={size} />;
@@ -183,8 +173,6 @@ function renderToolIcon(toolId, size = 18) {
     case "organize-pdf": return <ArrowUpDown size={size} />;
     case "remove-pages": return <Trash2 size={size} />;
     case "rotate": return <RotateCw size={size} />;
-    case "pdf-to-excel": return <Table size={size} />;
-    case "excel-to-pdf": return <Sheet size={size} />;
     case "ocr": return <ScanText size={size} />;
     case "pdf-to-text": return <AlignLeft size={size} />;
     case "watermark": return <Droplets size={size} />;
@@ -1923,26 +1911,6 @@ export default function App() {
 
     try {
       switch (activeTool.id) {
-        
-        // --- UPCOMING CONVERTER CODE SLOTS (ADD NEW LOGIC INSIDE EACH BLOCK) ---
-        // case "pdf-to-word": {
-        //   break;
-        // }
-        // case "word-to-pdf": {
-        //   break;
-        // }
-        // case "pdf-to-excel": {
-        //   break;
-        // }
-        // case "excel-to-pdf": {
-        //   break;
-        // }
-        // case "pdf-to-powerpoint": {
-        //   break;
-        // }
-        // case "powerpoint-to-pdf": {
-        //   break;
-        // }
         case "merge": {
           const out = await mergePDFs(files);
           downloadBytes(out, `${baseName}-merged.pdf`);
@@ -2464,7 +2432,7 @@ export default function App() {
             <FileText size={18} />
           </span>
           <span>
-            F.L.E.X. <span className="brand-accent">PDF</span>
+            F.L.E.X. <span className="brand-accent">Compressor</span>
           </span>
         </a>
 
@@ -2520,18 +2488,18 @@ export default function App() {
           <section className="hero" id="top">
             <div className="eyebrow">
               <span className="eyebrow-dot" />
-              <span>F.L.E.X. PDF · EPHEMERAL BROWSER PDF TOOLS</span>
+              <span>F.L.E.X. Compressor · EPHEMERAL BROWSER PDF TOOLS</span>
             </div>
             <h1>
               Private PDF tools, <span>zero server uploads.</span>
             </h1>
             <p className="hero-copy">
-              Process, redact, OCR, sign, organize, and convert PDFs, Word, Excel, and images
+              Process, redact, OCR, sign, and organize PDFs and images
               directly in your browser without accounts or permanent document storage.
             </p>
             <div className="hero-actions">
               <a className="primary-btn" href="#tools">
-                Explore 24 Tools
+                Explore 19 Tools
               </a>
               <span className="no-account">
                 <Shield size={15} />
@@ -2546,7 +2514,7 @@ export default function App() {
                 <h2>Everything runs in your browser</h2>
                 <p>Sorted by most popular tools first. Up to {MAX_FILE_MB} MB per file.</p>
               </div>
-              <span className="tool-count">24 Local Tools</span>
+              <span className="tool-count">19 Local Tools</span>
             </div>
 
             <div className="tool-grid">
@@ -3830,7 +3798,7 @@ export default function App() {
             <div>
               <h2>Your files stay on your device.</h2>
               <p>
-                F.L.E.X. PDF processes your documents locally in your browser. Your PDFs are not
+                F.L.E.X. Compressor processes your documents locally in your browser. Your PDFs are not
                 uploaded to our servers or saved in a permanent document library. Download your
                 finished file, and temporary processing resources are released.
               </p>
@@ -3840,7 +3808,7 @@ export default function App() {
       </section>
 
       <footer>
-        <span>F.L.E.X. PDF · Local browser PDF tools</span>
+        <span>F.L.E.X. Compressor · Local browser PDF tools</span>
         <a
           href="https://www.instagram.com/jineesh_90/"
           target="_blank"

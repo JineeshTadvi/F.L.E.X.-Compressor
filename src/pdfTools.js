@@ -2,7 +2,6 @@ import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
 import JSZip from "jszip";
 import * as XLSX from "xlsx";
-import { excelToPDF as convertExcelToPDF, pdfToExcel as convertPdfToExcel } from "./excelConverters.js";
 import { createWorker } from "tesseract.js";
 import { validatePdfFile, encryptBytes } from "./security.js";
 

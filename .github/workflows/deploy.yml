@@ -1,4 +1,4 @@
-﻿name: Deploy F.L.E.X. PDF to GitHub Pages
+name: Deploy F.L.E.X. Compressor to GitHub Pages
 on:
   push:
     branches: ["main"]

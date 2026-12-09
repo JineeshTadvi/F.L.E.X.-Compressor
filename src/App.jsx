@@ -2494,8 +2494,6 @@ export default function App() {
               Private PDF tools, <span>zero server uploads.</span>
             </h1>
             <p className="hero-copy">
-              Process, redact, OCR, sign, and organize PDFs and images
-              directly in your browser without accounts or permanent document storage.
             </p>
             <div className="hero-actions">
               <a className="primary-btn" href="#tools">

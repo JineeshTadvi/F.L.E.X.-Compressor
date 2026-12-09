@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { runPdfToWord, runWordToPdf, runPdfToExcel, runExcelToPdf, runPdfToPowerPoint, runPowerPointToPdf } from "./formatConverters.js";
 import { convertDocxBufferToPdfBytes } from "./docxToPdf.js";
 import { convertPdfBufferToDocxBytes } from "./pdfToDocx.js";
 import {
@@ -1924,56 +1923,26 @@ export default function App() {
 
     try {
       switch (activeTool.id) {
-                case "pdf-to-word": {
-          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
-          const out = await runPdfToWord(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
-          const base = String(f?.name || "document").replace(/\.[^/.]+$/, "");
-          downloadBytes(out, `${base}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
-        case "word-to-pdf": {
-          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
-          const out = await runWordToPdf(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
-          const base = String(f?.name || "document").replace(/\.[^/.]+$/, "");
-          downloadBytes(out, `${base}.pdf`, "application/pdf");
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
-        case "pdf-to-excel": {
-          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
-          const out = await runPdfToExcel(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
-          const base = String(f?.name || "document").replace(/\.[^/.]+$/, "");
-          downloadBytes(out, `${base}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
-        case "excel-to-pdf": {
-          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
-          const out = await runExcelToPdf(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
-          const base = String(f?.name || "spreadsheet").replace(/\.[^/.]+$/, "");
-          downloadBytes(out, `${base}.pdf`, "application/pdf");
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
-        case "pdf-to-pptx":
-        case "pdf-to-powerpoint": {
-          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
-          const out = await runPdfToPowerPoint(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
-          const base = String(f?.name || "presentation").replace(/\.[^/.]+$/, "");
-          downloadBytes(out, `${base}.pptx`, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
-        case "pptx-to-pdf":
-        case "powerpoint-to-pdf": {
-          const f = typeof getActiveUploadFile === "function" ? getActiveUploadFile() : (Array.isArray(files) ? files[0] : null);
-          const out = await runPowerPointToPdf(f, (pct) => { if (typeof setProcessProgress === "function") setProcessProgress(pct); });
-          const base = String(f?.name || "presentation").replace(/\.[^/.]+$/, "");
-          downloadBytes(out, `${base}.pdf`, "application/pdf");
-          if (typeof setProcessProgress === "function") setProcessProgress(100);
-          break;
-        }
+        
+        // --- UPCOMING CONVERTER CODE SLOTS (ADD NEW LOGIC INSIDE EACH BLOCK) ---
+        // case "pdf-to-word": {
+        //   break;
+        // }
+        // case "word-to-pdf": {
+        //   break;
+        // }
+        // case "pdf-to-excel": {
+        //   break;
+        // }
+        // case "excel-to-pdf": {
+        //   break;
+        // }
+        // case "pdf-to-powerpoint": {
+        //   break;
+        // }
+        // case "powerpoint-to-pdf": {
+        //   break;
+        // }
         case "merge": {
           const out = await mergePDFs(files);
           downloadBytes(out, `${baseName}-merged.pdf`);

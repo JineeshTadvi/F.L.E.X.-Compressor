@@ -160,7 +160,8 @@ const TOOLS = [
   { id: "protect", name: "Protect PDF", tag: "LOCK", desc: "Lock PDF with AES-256-GCM passphrase.", accept: ".pdf,application/pdf", multiple: false },
   { id: "unlock", name: "Unlock PDF", tag: "SECURITY", desc: "Decrypt password-protected PDF locally.", accept: ".pdf,application/pdf", multiple: false },
   { id: "redact", name: "Redact & Scrub", tag: "PRIVACY", desc: "Black-out PII & strip PDF metadata.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false }
+  { id: "pdf-to-pptx", name: "PDF to PowerPoint", tag: "PPTX", desc: "Convert PDF pages into slide images/deck locally.", accept: ".pdf,application/pdf", multiple: false },
+  { id: "pptx-to-pdf", name: "PowerPoint to PDF", tag: "PDF", desc: "Convert PowerPoint (.pptx) slides into a PDF locally.", accept: ".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint", multiple: false }
 ];
 
 function renderToolIcon(toolId, size = 18) {
@@ -3959,7 +3960,6 @@ export default function App() {
 </div>
   );
 }
-
 
 
 

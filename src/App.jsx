@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { convertDocxBufferToPdfBytes } from "./docxToPdf.js";
+import { convertPdfBufferToDocxBytes } from "./pdfToDocx.js";
 import {
   FileText,
   Lock,
@@ -1887,17 +1889,43 @@ export default function App() {
           break;
         }
         case "pdf-to-word": {
-          const out = await pdfToWord(f0);
-          downloadBytes(
-            out,
-            `${baseName}.docx`,
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          );
+          const buf = await file.arrayBuffer();
+          const docxBytes = await convertPdfBufferToDocxBytes(buf, (pct) => {
+            if (typeof setProcessProgress === "function") setProcessProgress(pct);
+          });
+          const outName = `${baseName || "document"}.docx`;
+          if (typeof downloadBytes === "function") {
+            downloadBytes(docxBytes, outName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+          } else {
+            const blob = new Blob([docxBytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = outName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+          }
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
           break;
         }
         case "word-to-pdf": {
-          const out = await wordToPDF(f0);
-          downloadBytes(out, `${baseName}.pdf`);
+          const buf = await file.arrayBuffer();
+          const pdfBytes = await convertDocxBufferToPdfBytes(buf, (pct) => {
+            if (typeof setProcessProgress === "function") setProcessProgress(pct);
+          });
+          const outName = `${baseName || "document"}.pdf`;
+          if (typeof downloadBytes === "function") {
+            downloadBytes(pdfBytes, outName, "application/pdf");
+          } else {
+            const blob = new Blob([pdfBytes], { type: "application/pdf" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = outName;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+          }
+          if (typeof setProcessProgress === "function") setProcessProgress(100);
           break;
         }
         case "jpg-to-pdf": {

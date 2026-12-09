@@ -856,51 +856,6 @@ export async function editPDF(
   return await doc.save();
 }
 
-export async function signPDF(file, { signatureText = "", signatureImageFile = null, pageRange = "1" } = {}) {
-  const hasText = Boolean(String(signatureText || "").trim());
-  const hasImg = Boolean(signatureImageFile);
-  if (!hasText && !hasImg) {
-    throw new Error("Enter a signature name/text or attach a signature image.");
-  }
-
-  const doc = await loadPdf(file);
-  const total = doc.getPageCount();
-  const targetIndexes =
-    String(pageRange || "").trim().toLowerCase() === "all"
-      ? doc.getPageIndices()
-      : parsePageRange(pageRange || "1", total);
-
-  const font = await doc.embedFont(StandardFonts.HelveticaOblique);
-  const sigImg = hasImg ? await embedAnyImage(doc, signatureImageFile) : null;
-
-  for (const idx of targetIndexes) {
-    const page = doc.getPage(idx);
-    const { width } = page.getSize();
-    if (sigImg) {
-      const targetW = Math.min(160, width * 0.28);
-      const targetH = (sigImg.height / sigImg.width) * targetW;
-      page.drawImage(sigImg, {
-        x: Math.max(40, width - targetW - 50),
-        y: 44,
-        width: targetW,
-        height: targetH
-      });
-    }
-    if (hasText) {
-      const safeSig = toWinAnsiSafe(signatureText.trim());
-      page.drawText(`Signed: ${safeSig}`, {
-        x: Math.max(40, width - 220),
-        y: 34,
-        size: 12,
-        font,
-        color: rgb(0.11, 0.22, 0.48)
-      });
-    }
-  }
-
-  return await doc.save();
-}
-
 // --- Real PDF Standard Security Handler (RC4-128 / V=2 R=3) for native viewer password prompts ---
 const PDF_PAD_BYTES = new Uint8Array([
   0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,

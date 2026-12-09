@@ -950,3 +950,10 @@ footer {
     max-height: 440px;
   }
 }
+
+/* FLEX_FILES_CONVERTER_GOLD_CARD */
+[data-tool-id="files-converter"],
+.tool-card[data-tool-id="files-converter"] {
+  border: 2px solid #d4af37 !important;
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.25) !important;
+}

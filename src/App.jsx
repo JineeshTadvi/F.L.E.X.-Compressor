@@ -67,7 +67,6 @@ import {
   compressImage,
   extractPagesPDF,
   organizePDF,
-  signPDF,
   protectPDF,
   renderPdfPagePreview,
   downloadBytes,
@@ -136,7 +135,7 @@ const TOOLS = [
   { id: "split", name: "Split PDF", tag: "POPULAR", desc: "Extract exact pages or page ranges.", accept: ".pdf,application/pdf", multiple: false },
   { id: "pdf-to-png", name: "PDF to PNG ZIP", desc: "Render every page to high-DPI PNG.", accept: ".pdf,application/pdf", multiple: false },
   { id: "edit-pdf", name: "Edit PDF", desc: "Click or tap to add, move, resize, and rotate text, images, and drawings on PDF pages.", accept: ".pdf,application/pdf", multiple: false },
-  { id: "sign-pdf", name: "Sign PDF", desc: "Stamp typed or image signature on PDF.", accept: ".pdf,application/pdf", multiple: false },
+  { id: "files-converter", name: "Files Converter", desc: "Convert PDF, Word, Excel, and PowerPoint files.", accept: ".pdf,application/pdf", multiple: false },
   { id: "images-to-pdf", name: "Images to PDF", desc: "Turn PNG/JPG/WebP images into a PDF.", accept: "image/*,.png,.jpg,.jpeg,.webp", multiple: true },
   { id: "compress-image", name: "Compress Image", desc: "Shrink photo size with quality control.", accept: "image/*,.png,.jpg,.jpeg,.webp", multiple: false },
   { id: "extract-pages", name: "Extract Pages", desc: "Pull specific pages into a new PDF.", accept: ".pdf,application/pdf", multiple: false },
@@ -160,7 +159,7 @@ function renderToolIcon(toolId, size = 18) {
     case "split": return <Scissors size={size} />;
     case "pdf-to-png": return <Images size={size} />;
     case "edit-pdf": return <Pencil size={size} />;
-    case "sign-pdf": return <PenTool size={size} />;
+    case "files-converter": return <PenTool size={size} />;
     case "images-to-pdf": return <Images size={size} />;
     case "compress-image": return <Minimize2 size={size} />;
     case "extract-pages": return <FileOutput size={size} />;
@@ -1992,13 +1991,7 @@ export default function App() {
           downloadBytes(out, `${baseName}-edited.pdf`);
           break;
         }
-        case "sign-pdf": {
-          const out = await signPDF(f0, {
-            signatureText: signText,
-            signatureImageFile: signImageFile,
-            pageRange: signPageRange
-          });
-          downloadBytes(out, `${baseName}-signed.pdf`);
+        case "files-converter": {
           break;
         }
         case "images-to-pdf": {
@@ -2515,7 +2508,7 @@ export default function App() {
                 <button
                   key={tool.id}
                   type="button"
-                  className="tool-card"
+                  className="tool-card" data-tool-id={tool.id} style={tool.id === "files-converter" ? { borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", borderRadius: "16px", boxShadow: "0 0 0 1px rgba(212, 175, 55, 0.25)" } : undefined}
                   onClick={() => openTool(tool)}
                 >
                   {tool.tag && <span className="tool-tag">{tool.tag}</span>}
@@ -2563,8 +2556,9 @@ export default function App() {
               }}
             />
 
-            {!(activeTool.id === "edit-pdf" && files.length > 0) && (
-              <div
+            {!(activeTool.id === "edit-pdf" && files.length > 0) && activeTool?.id !== "files-converter" && (
+
+                <div
                 className="dropzone"
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
@@ -2611,6 +2605,7 @@ export default function App() {
                       <small>{(f.size / (1024 * 1024)).toFixed(2)} MB</small>
                     </div>
                   </div>
+
                 ))}
               </div>
             )}
@@ -3320,7 +3315,7 @@ export default function App() {
                           <button
                             key={pg.pageNumber}
                             type="button"
-                            className={`flex-page-card ${isPicked ? "is-selected" : ""}`}
+                             className={`flex-page-card ${isPicked ? "is-selected" : ""}`}
                             onClick={() => toggleThumbnailPage(pg.pageNumber)}
                             aria-pressed={isPicked}
                           >
@@ -3714,39 +3709,25 @@ export default function App() {
                 </>
               )}
 
-              {activeTool.id === "sign-pdf" && (
-                <>
-                  <label>
-                    Signature Text
-                    <input
-                      type="text"
-                      value={signText}
-                      onChange={(e) => setSignText(e.target.value)}
-                      placeholder="Your name or initials"
-                    />
-                  </label>
-                  <label>
-                    Page Range
-                    <input
-                      type="text"
-                      value={signPageRange}
-                      onChange={(e) => setSignPageRange(e.target.value)}
-                      placeholder="1 or all"
-                    />
-                  </label>
-                  <label>
-                    Signature Image (optional)
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setSignImageFile(e.target.files?.[0] || null)}
-                    />
-                  </label>
-                </>
+              {activeTool?.id === "files-converter" && (
+                <div className="tool-panel" style={{ borderRadius: "14px" }}>
+                  <h3>Files Converter</h3>
+                  <p>Convert PDF, Word, Excel, and PowerPoint files using the conversion options below.</p>
+                  <div className="converter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "12px", marginTop: "14px" }}>
+                    <a href="https://www.ilovepdf.com/pdf_to_word" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PDF to Word</a>
+                    <a href="https://www.ilovepdf.com/word_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>Word to PDF</a>
+                    <a href="https://www.ilovepdf.com/pdf_to_excel" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PDF to Excel</a>
+                    <a href="https://www.ilovepdf.com/excel_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>Excel to PDF</a>
+                    <a href="https://www.ilovepdf.com/pdf_to_powerpoint" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PDF to PowerPoint</a>
+                    <a href="https://www.ilovepdf.com/powerpoint_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PowerPoint to PDF</a>
+                  </div>
+                </div>
               )}
             </div>
 
-            <button
+            
+            {activeTool?.id !== "files-converter" && (
+<button
               type="button"
               className="process-btn flex-touch-btn"
               disabled={busy || !files.length}
@@ -3758,6 +3739,7 @@ export default function App() {
                 ? "Save changes"
                 : `Run ${activeTool.name}`}
             </button>
+            )}
 
             {status && (
               <div className={`status ${status.type}`}>

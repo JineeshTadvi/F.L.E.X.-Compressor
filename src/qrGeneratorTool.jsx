@@ -363,33 +363,108 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
 
   function handlePrintQr() {
     if (!qrDataUrl || activeError) return;
-    const win = window.open("", "_blank", "noopener,noreferrer,width=520,height=620");
-    if (!win) {
-      setNotice("Pop-up blocked. Allow pop-ups to print the QR code.");
+
+    const existing = document.getElementById("flex-qr-print-frame");
+    if (existing) existing.remove();
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "flex-qr-print-frame";
+    iframe.title = "Print QR Code";
+    iframe.setAttribute("aria-hidden", "true");
+    Object.assign(iframe.style, {
+      position: "fixed",
+      right: "0",
+      bottom: "0",
+      width: "0",
+      height: "0",
+      border: "0",
+      opacity: "0",
+      pointerEvents: "none"
+    });
+    document.body.appendChild(iframe);
+
+    const frameWin = iframe.contentWindow;
+    const frameDoc = iframe.contentDocument || frameWin?.document;
+    if (!frameWin || !frameDoc) {
+      iframe.remove();
+      setNotice("Unable to prepare print preview in this browser.");
       return;
     }
-    win.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>Print QR Code - F.L.E.X. Compressor</title>
-          <style>
-            body { font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 92vh; margin: 16px; color: #0f172a; }
-            img { max-width: 100%; height: auto; }
-            pre { max-width: 460px; white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
-            @media print { .no-print { display: none; } }
-          </style>
-        </head>
-        <body>
-          <img src="${qrDataUrl}" alt="Generated QR Code" />
-          <pre>${built.payload.replace(/</g, "&lt;")}</pre>
-          <button class="no-print" onclick="window.print()" style="margin-top:12px;padding:8px 16px;cursor:pointer;">Print</button>
-        </body>
-      </html>
-    `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 200);
+
+    frameDoc.title = "Print QR Code - F.L.E.X. Compressor";
+    frameDoc.body.textContent = "";
+    Object.assign(frameDoc.body.style, {
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: "92vh",
+      margin: "16px",
+      color: "#0f172a"
+    });
+
+    const img = frameDoc.createElement("img");
+    img.alt = "Generated QR Code";
+    Object.assign(img.style, {
+      maxWidth: "100%",
+      height: "auto"
+    });
+
+    const pre = frameDoc.createElement("pre");
+    pre.textContent = built.payload;
+    Object.assign(pre.style, {
+      maxWidth: "460px",
+      whiteSpace: "pre-wrap",
+      wordBreak: "break-all",
+      fontSize: "12px",
+      background: "#f8fafc",
+      padding: "10px",
+      borderRadius: "8px",
+      border: "1px solid #e2e8f0",
+      marginTop: "14px"
+    });
+
+    frameDoc.body.append(img, pre);
+
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      if (iframe.isConnected) iframe.remove();
+    };
+    const fallbackTimer = window.setTimeout(cleanup, 60000);
+    frameWin.addEventListener(
+      "afterprint",
+      () => {
+        window.clearTimeout(fallbackTimer);
+        cleanup();
+      },
+      { once: true }
+    );
+
+    let printed = false;
+    const triggerPrint = () => {
+      if (printed) return;
+      printed = true;
+      try {
+        frameWin.focus();
+        frameWin.print();
+        setNotice("Print dialog opened.");
+      } catch {
+        window.clearTimeout(fallbackTimer);
+        cleanup();
+        setNotice("Unable to open print dialog in this browser.");
+      }
+    };
+
+    img.addEventListener("load", triggerPrint, { once: true });
+    img.src = qrDataUrl;
+    if (img.complete) {
+      triggerPrint();
+    } else {
+      window.setTimeout(triggerPrint, 250);
+    }
   }
 
   return (

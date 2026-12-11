@@ -2110,11 +2110,11 @@ export default function App() {
         style={{
           display: "flex",
           flexDirection: "column",
-          gap: 10,
-          padding: "10px 12px",
-          border: "1px solid #d0d7e2",
-          borderRadius: 12,
-          background: "#ffffff"
+          gap: 12,
+          padding: 12,
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius)",
+          background: "var(--surface)"
         }}
       >
         {/* Text formatting row */}
@@ -2172,6 +2172,7 @@ export default function App() {
               type="button"
               className="choose-btn flex-touch-btn"
               aria-label="Bold"
+              aria-pressed={Boolean(activeTextSource ? activeTextSource.bold : textBold)}
               onClick={() =>
                 updateSelectedTextStyle({
                   bold: !(activeTextSource ? Boolean(activeTextSource.bold) : textBold)
@@ -2179,17 +2180,18 @@ export default function App() {
               }
               style={
                 (activeTextSource ? activeTextSource.bold : textBold)
-                  ? { borderColor: "#2563eb", fontWeight: 700 }
+                  ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 }
                   : undefined
               }
             >
-              <Bold size={16} />
+              <Bold size={16} strokeWidth={1.5} />
             </button>
 
             <button
               type="button"
               className="choose-btn flex-touch-btn"
               aria-label="Italic"
+              aria-pressed={Boolean(activeTextSource ? activeTextSource.italic : textItalic)}
               onClick={() =>
                 updateSelectedTextStyle({
                   italic: !(activeTextSource ? Boolean(activeTextSource.italic) : textItalic)
@@ -2197,39 +2199,42 @@ export default function App() {
               }
               style={
                 (activeTextSource ? activeTextSource.italic : textItalic)
-                  ? { borderColor: "#2563eb", fontWeight: 700 }
+                  ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 }
                   : undefined
               }
             >
-              <Italic size={16} />
+              <Italic size={16} strokeWidth={1.5} />
             </button>
 
             <button
               type="button"
               className="choose-btn flex-touch-btn"
               aria-label="Align left"
+              aria-pressed={(activeTextSource?.align ?? textAlign) === "left"}
               onClick={() => updateSelectedTextStyle({ align: "left" })}
-              style={(activeTextSource?.align ?? textAlign) === "left" ? { borderColor: "#2563eb" } : undefined}
+              style={(activeTextSource?.align ?? textAlign) === "left" ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
             >
-              <AlignLeft size={16} />
+              <AlignLeft size={16} strokeWidth={1.5} />
             </button>
             <button
               type="button"
               className="choose-btn flex-touch-btn"
               aria-label="Align center"
+              aria-pressed={(activeTextSource?.align ?? textAlign) === "center"}
               onClick={() => updateSelectedTextStyle({ align: "center" })}
-              style={(activeTextSource?.align ?? textAlign) === "center" ? { borderColor: "#2563eb" } : undefined}
+              style={(activeTextSource?.align ?? textAlign) === "center" ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
             >
-              <AlignCenter size={16} />
+              <AlignCenter size={16} strokeWidth={1.5} />
             </button>
             <button
               type="button"
               className="choose-btn flex-touch-btn"
               aria-label="Align right"
+              aria-pressed={(activeTextSource?.align ?? textAlign) === "right"}
               onClick={() => updateSelectedTextStyle({ align: "right" })}
-              style={(activeTextSource?.align ?? textAlign) === "right" ? { borderColor: "#2563eb" } : undefined}
+              style={(activeTextSource?.align ?? textAlign) === "right" ? { borderColor: "var(--accent)", color: "var(--accent)" } : undefined}
             >
-              <AlignRight size={16} />
+              <AlignRight size={16} strokeWidth={1.5} />
             </button>
           </div>
         )}
@@ -2404,6 +2409,24 @@ export default function App() {
     );
   }
 
+  const toolTagLabels = {
+    POPULAR: "Popular",
+    LOCK: "Encryption",
+    SECURITY: "Security",
+    PRIVACY: "Privacy",
+    LOCAL: "Local"
+  };
+
+  function formatToolSpec(tool) {
+    if (tool.id === "files-converter") return "External links, 6 formats";
+    if (tool.id === "qr-code") return "Local generator, 7 modes";
+    if (tool.id === "unlock") return "PDF or .flxvault, up to " + MAX_FILE_MB + " MB";
+    if (tool.id === "jpg-to-pdf") return "Multiple JPGs, up to " + MAX_FILE_MB + " MB";
+    if (tool.id === "images-to-pdf") return "Multiple images, up to " + MAX_FILE_MB + " MB";
+    if (tool.id === "compress-image") return "Single image, up to " + MAX_FILE_MB + " MB";
+    return (tool.multiple ? "Multiple PDFs" : "Single PDF") + ", up to " + MAX_FILE_MB + " MB";
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -2417,7 +2440,7 @@ export default function App() {
           }}
         >
           <span className="brand-mark">
-            <FileText size={18} />
+            <FileText size={16} strokeWidth={1.5} />
           </span>
           <span>
             F.L.E.X. <span className="brand-accent">Compressor</span>
@@ -2440,56 +2463,49 @@ export default function App() {
           </a>
         </nav>
 
-        <div className="private-pill">
-          <Lock size={14} />
-          <span>Local Browser Processing</span>
-        </div>
+        <div className="topbar-meta">
+          <div className="private-note">
+            <Lock size={15} strokeWidth={1.5} />
+            <span>Local browser processing</span>
+          </div>
 
-        <button
-          type="button"
-          className="mobile-toggle flex-touch-btn"
-          aria-label="Toggle navigation"
-          onClick={() => setNavOpen((v) => !v)}
-        >
-          {navOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
-              <a
-          href="https://github.com/JineeshTadvi/F.L.E.X.-PDF"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px", padding: "5px 10px", borderRadius: "999px", background: "#111827", color: "#ffffff", fontSize: "11.5px",
-            fontWeight: 600,
-            textDecoration: "none",
-            border: "1px solid #374151",
-            boxShadow: "0 1px 2px rgba(0,0,0,0.08)"
-          }}
-        >
-          <span>⭐ Star on GitHub</span>
-        </a>
+          <a
+            href="https://github.com/JineeshTadvi/F.L.E.X.-PDF"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="github-link"
+          >
+            <span>Star on GitHub</span>
+          </a>
+
+          <button
+            type="button"
+            className="mobile-toggle flex-touch-btn"
+            aria-label="Toggle navigation"
+            aria-expanded={navOpen}
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {navOpen ? <X size={18} strokeWidth={1.5} /> : <Menu size={18} strokeWidth={1.5} />}
+          </button>
+        </div>
       </header>
 
       {!activeTool ? (
         <>
           <section className="hero" id="top">
-            <div className="eyebrow">
-              <span className="eyebrow-dot" />
-              <span>F.L.E.X. Compressor · EPHEMERAL BROWSER PDF TOOLS</span>
-            </div>
             <h1>
-              Private PDF tools, <span>zero server uploads.</span>
+              Private PDF tools, zero server uploads
             </h1>
             <p className="hero-copy">
+              Merge, split, compress, edit, protect, redact, and convert files directly in your browser.
             </p>
             <div className="hero-actions">
               <a className="primary-btn" href="#tools">
                 Explore 20 Tools
               </a>
               <span className="no-account">
-                <Shield size={15} />
-                <span>Up to {MAX_FILE_MB} MB per file · Process → Download → Discard</span>
+                <Shield size={16} strokeWidth={1.5} />
+                <span>Up to {MAX_FILE_MB} MB per file, processed temporarily on your device</span>
               </span>
             </div>
           </section>
@@ -2500,7 +2516,7 @@ export default function App() {
                 <h2>Everything runs in your browser</h2>
                 <p>Sorted by most popular tools first. Up to {MAX_FILE_MB} MB per file.</p>
               </div>
-              <span className="tool-count">20 Local Tools</span>
+              <span className="tool-count">20 local tools</span>
             </div>
 
             <div className="tool-grid">
@@ -2508,14 +2524,19 @@ export default function App() {
                 <button
                   key={tool.id}
                   type="button"
-                  className="tool-card" data-tool-id={tool.id} style={tool.id === "files-converter" ? { borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", borderRadius: "16px", boxShadow: "0 0 0 1px rgba(212, 175, 55, 0.25)" } : undefined}
+                  className="tool-card"
+                  data-tool-id={tool.id}
                   onClick={() => openTool(tool)}
                 >
-                  {tool.tag && <span className="tool-tag">{tool.tag}</span>}
-                  <span className="tool-icon">{renderToolIcon(tool.id, 18)}</span>
-                  <b>{tool.name}</b>
+                  <div className="tool-card-head">
+                    <b>{tool.name}</b>
+                    {tool.tag && <span className="tool-tag">{toolTagLabels[tool.tag] || tool.tag}</span>}
+                  </div>
                   <small>{tool.desc}</small>
-                  <span className="card-arrow">→</span>
+                  <span className="tool-card-meta">
+                    <span>{formatToolSpec(tool)}</span>
+                    <span className="card-arrow" aria-hidden="true">→</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -2628,7 +2649,10 @@ export default function App() {
                 {/* File bar */}
                 <div className="file-row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                   <div className="file-meta" style={{ minWidth: 0 }}>
-                    <b style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <b
+                      title={files[0].name}
+                      style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    >
                       {files[0].name}
                     </b>
                     <small>
@@ -2638,6 +2662,7 @@ export default function App() {
                   <button
                     type="button"
                     className="choose-btn flex-touch-btn"
+                    style={{ flexShrink: 0 }}
                     onClick={() => fileInputRef.current?.click()}
                   >
                     Change PDF
@@ -2649,55 +2674,59 @@ export default function App() {
                   className="row-actions flex-toolbar-scroll"
                   style={{
                     gap: 8,
-                    padding: "8px 10px",
-                    border: "1px solid #d0d7e2",
-                    borderRadius: 12,
-                    background: "#f8fafc"
+                    padding: 8,
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--radius)",
+                    background: "var(--bg)"
                   }}
                 >
                   <button
                     type="button"
                     className="choose-btn flex-touch-btn"
+                    aria-pressed={editMode === "move"}
                     onClick={() => {
                       setEditMode("move");
                       setEditingTextId(null);
                     }}
-                    style={editMode === "move" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                    style={editMode === "move" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                   >
-                    <MousePointer size={16} /> <span>Move</span>
+                    <MousePointer size={16} strokeWidth={1.5} /> <span>Move</span>
                   </button>
                   <button
                     type="button"
                     className="choose-btn flex-touch-btn"
+                    aria-pressed={editMode === "text"}
                     onClick={() => {
                       setEditMode("text");
                       setEditingTextId(null);
                     }}
-                    style={editMode === "text" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                    style={editMode === "text" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                   >
-                    <Type size={16} /> <span>Add Text</span>
+                    <Type size={16} strokeWidth={1.5} /> <span>Add Text</span>
                   </button>
                   <button
                     type="button"
                     className="choose-btn flex-touch-btn"
+                    aria-pressed={editMode === "image"}
                     onClick={() => {
                       setEditMode("image");
                       setEditingTextId(null);
                     }}
-                    style={editMode === "image" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                    style={editMode === "image" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                   >
-                    <ImageIcon size={16} /> <span>Add Image</span>
+                    <ImageIcon size={16} strokeWidth={1.5} /> <span>Add Image</span>
                   </button>
                   <button
                     type="button"
                     className="choose-btn flex-touch-btn"
+                    aria-pressed={editMode === "draw"}
                     onClick={() => {
                       setEditMode("draw");
                       setEditingTextId(null);
                     }}
-                    style={editMode === "draw" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                    style={editMode === "draw" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                   >
-                    <PenTool size={16} /> <span>Draw</span>
+                    <PenTool size={16} strokeWidth={1.5} /> <span>Draw</span>
                   </button>
 
                   {(isMobile || isTablet) && (
@@ -2780,9 +2809,9 @@ export default function App() {
                           }}
                           style={{
                             padding: 4,
-                            borderRadius: 6,
-                            border: pg.pageNumber === currentPage ? "2px solid #2563eb" : "1px solid #cbd5e1",
-                            background: "#fff",
+                            borderRadius: "var(--radius)",
+                            border: pg.pageNumber === currentPage ? "2px solid var(--accent)" : "2px solid var(--border-strong)",
+                            background: "var(--surface)",
                             cursor: "pointer",
                             display: "flex",
                             flexDirection: "column",
@@ -2820,7 +2849,7 @@ export default function App() {
                     >
                       <span>
                         Page <strong>{currentPage}</strong> / {numPages} · Mode:{" "}
-                        <strong>{editMode.toUpperCase()}</strong>
+                        <strong>{editMode.charAt(0).toUpperCase() + editMode.slice(1)}</strong>
                         {!isMobile && selectedElement ? " · Arrows: 1pt, Shift+Arrows: 10pt" : ""}
                       </span>
                       {numPages > 1 && (
@@ -3176,6 +3205,9 @@ export default function App() {
                     onClick={() => setShowPageDrawer(false)}
                   >
                     <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="Select page"
                       className="flex-mobile-sheet"
                       onClick={(e) => e.stopPropagation()}
                     >
@@ -3201,10 +3233,10 @@ export default function App() {
                               setShowPageDrawer(false);
                             }}
                             style={{
-                              padding: 6,
-                              borderRadius: 8,
-                              border: pg.pageNumber === currentPage ? "2px solid #2563eb" : "1px solid #cbd5e1",
-                              background: "#fff",
+                              padding: 8,
+                              borderRadius: "var(--radius)",
+                              border: pg.pageNumber === currentPage ? "2px solid var(--accent)" : "2px solid var(--border-strong)",
+                              background: "var(--surface)",
                               display: "flex",
                               flexDirection: "column",
                               alignItems: "center",
@@ -3256,9 +3288,9 @@ export default function App() {
                         style={{
                           width: "100%",
                           fontSize: 16,
-                          padding: 10,
-                          borderRadius: 8,
-                          border: "1.5px solid #2563eb"
+                          padding: 12,
+                          borderRadius: "var(--radius)",
+                          border: "1.5px solid var(--accent)"
                         }}
                       />
                     </div>
@@ -3342,7 +3374,8 @@ export default function App() {
                         <button
                           type="button"
                           className="choose-btn flex-touch-btn"
-                          style={splitExtractMode === "all" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                          aria-pressed={splitExtractMode === "all"}
+                          style={splitExtractMode === "all" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                           onClick={() => handleExtractModeChange("all")}
                         >
                           Extract all pages
@@ -3350,7 +3383,8 @@ export default function App() {
                         <button
                           type="button"
                           className="choose-btn flex-touch-btn"
-                          style={splitExtractMode === "select" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                          aria-pressed={splitExtractMode === "select"}
+                          style={splitExtractMode === "select" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                           onClick={() => handleExtractModeChange("select")}
                         >
                           Select pages
@@ -3383,7 +3417,7 @@ export default function App() {
                         <span>Merge extracted pages into one PDF file</span>
                       </label>
 
-                      <div style={{ padding: "8px 10px", borderRadius: 8, background: "#f8fafc", fontSize: 12 }}>
+                      <div style={{ padding: "8px 12px", borderRadius: "var(--radius)", background: "var(--surface-soft)", fontSize: 12 }}>
                         <strong>{selectedPageNums.length}</strong> page(s) selected →{" "}
                         {mergeSelectedPages
                           ? "1 combined PDF file"
@@ -3501,7 +3535,8 @@ export default function App() {
                         <button
                           type="button"
                           className="choose-btn flex-touch-btn"
-                          style={rangeMethod === "custom" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                          aria-pressed={rangeMethod === "custom"}
+                          style={rangeMethod === "custom" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                           onClick={() => setRangeMethod("custom")}
                         >
                           Custom
@@ -3509,7 +3544,8 @@ export default function App() {
                         <button
                           type="button"
                           className="choose-btn flex-touch-btn"
-                          style={rangeMethod === "fixed" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                          aria-pressed={rangeMethod === "fixed"}
+                          style={rangeMethod === "fixed" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                           onClick={() => setRangeMethod("fixed")}
                         >
                           Fixed
@@ -3517,13 +3553,14 @@ export default function App() {
                         <button
                           type="button"
                           className="choose-btn flex-touch-btn"
-                          style={rangeMethod === "smart" ? { borderColor: "#2563eb", fontWeight: 700 } : undefined}
+                          aria-pressed={rangeMethod === "smart"}
+                          style={rangeMethod === "smart" ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
                           onClick={() => {
                             setRangeMethod("smart");
                             runSmartDetection(files[0]);
                           }}
                         >
-                          <Sparkles size={15} /> <span>Smart</span>
+                          <Sparkles size={15} strokeWidth={1.5} /> <span>Smart</span>
                         </button>
                       </div>
 
@@ -3600,7 +3637,7 @@ export default function App() {
                               />
                               <span>Merge all ranges into one PDF file</span>
                             </label>
-                            <div style={{ padding: "8px 10px", borderRadius: 8, background: "#f8fafc", fontSize: 12 }}>
+                            <div style={{ padding: "8px 12px", borderRadius: "var(--radius)", background: "var(--surface-soft)", fontSize: 12 }}>
                               <strong>{activeList.length}</strong> range(s) →{" "}
                               {mergeAllRanges
                                 ? "1 combined PDF file"
@@ -3710,16 +3747,16 @@ export default function App() {
               )}
 
               {activeTool?.id === "files-converter" && (
-                <div className="tool-panel" style={{ borderRadius: "14px" }}>
-                  <h3>Files Converter</h3>
-                  <p>Convert PDF, Word, Excel, and PowerPoint files using the conversion options below.</p>
-                  <div className="converter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "12px", marginTop: "14px" }}>
-                    <a href="https://www.ilovepdf.com/pdf_to_word" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PDF to Word</a>
-                    <a href="https://www.ilovepdf.com/word_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>Word to PDF</a>
-                    <a href="https://www.ilovepdf.com/pdf_to_excel" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PDF to Excel</a>
-                    <a href="https://www.ilovepdf.com/excel_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>Excel to PDF</a>
-                    <a href="https://www.ilovepdf.com/pdf_to_powerpoint" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PDF to PowerPoint</a>
-                    <a href="https://www.ilovepdf.com/powerpoint_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ borderColor: "#d4af37", borderWidth: "2px", borderStyle: "solid", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "12px 16px", fontWeight: 600 }}>PowerPoint to PDF</a>
+                <div className="panel" style={{ width: "100%" }}>
+                  <h3 style={{ margin: "0 0 8px", fontWeight: 600 }}>Files Converter</h3>
+                  <p style={{ margin: 0, color: "var(--text-secondary)" }}>Convert PDF, Word, Excel, and PowerPoint files using the conversion options below.</p>
+                  <div className="converter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginTop: 16 }}>
+                    <a href="https://www.ilovepdf.com/pdf_to_word" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ textDecoration: "none" }}>PDF to Word</a>
+                    <a href="https://www.ilovepdf.com/word_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ textDecoration: "none" }}>Word to PDF</a>
+                    <a href="https://www.ilovepdf.com/pdf_to_excel" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ textDecoration: "none" }}>PDF to Excel</a>
+                    <a href="https://www.ilovepdf.com/excel_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ textDecoration: "none" }}>Excel to PDF</a>
+                    <a href="https://www.ilovepdf.com/pdf_to_powerpoint" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ textDecoration: "none" }}>PDF to PowerPoint</a>
+                    <a href="https://www.ilovepdf.com/powerpoint_to_pdf" target="_blank" rel="noopener noreferrer" className="choose-btn flex-touch-btn" style={{ textDecoration: "none" }}>PowerPoint to PDF</a>
                   </div>
                 </div>
               )}
@@ -3753,10 +3790,7 @@ export default function App() {
 
       <section className="workspace" id="privacy">
         <div className="work-panel">
-          <div className="eyebrow">
-            <span className="eyebrow-dot" />
-            <span>PROCESS → DOWNLOAD → DISCARD</span>
-          </div>
+          <p className="section-kicker">Process, download, discard</p>
           <div className="section-heading">
             <div>
               <h2>Your files stay on your device.</h2>
@@ -3853,20 +3887,20 @@ export default function App() {
                               justifyContent: "space-between",
                               gap: 8,
                               padding: "8px 10px",
-                              borderRadius: 8,
-                              border: "1px solid rgba(148,163,184,0.25)"
+                              borderRadius: "var(--radius)",
+                              border: "1px solid var(--border)"
                             }}
                           >
-                            <div style={{ minWidth: 180, flex: 1 }}>
+                            <div style={{ minWidth: 0, flex: 1, overflowWrap: "anywhere" }}>
                               <b>{item.name}</b>{" "}
                               <span className="muted" style={{ fontSize: 12 }}>({formatBatchSize(item.size)})</span>
                               <div style={{ fontSize: 12 }}>
                                 Status: <b>{item.status}</b>
-                                {item.reason ? ` — ${item.reason}` : ""}
+                                {item.reason ? `: ${item.reason}` : ""}
                                 {item.outputName ? ` -> ${item.outputName}` : ""}
                               </div>
                             </div>
-                            <div style={{ display: "flex", gap: 6 }}>
+                            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                               {item.status === "success" && item.bytes && item.outputName && (
                                 <button
                                   type="button"

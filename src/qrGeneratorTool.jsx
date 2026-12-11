@@ -472,38 +472,17 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="QR Code Generator"
-      style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.65)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "14px",
-        zIndex: 9999,
-        overflowY: "auto"
-      }}
+      className="qr-modal-backdrop"
       onClick={onClose}
     >
       <div
-        style={{
-          backgroundColor: "#ffffff",
-          color: "#0f172a",
-          borderRadius: "14px",
-          padding: "20px",
-          width: "100%",
-          maxWidth: "780px",
-          maxHeight: "92vh",
-          overflowY: "auto",
-          boxShadow: "0 24px 48px rgba(15, 23, 42, 0.28)",
-          border: "1px solid #e2e8f0"
-        }}
+        className="qr-modal-card"
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: "1.25rem" }}>QR Code Generator (Tool #20)</h2>
-            <small style={{ color: "#475569" }}>100% local browser generation · Zero server uploads</small>
+            <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 600 }}>QR Code Generator (Tool #20)</h2>
+            <small style={{ color: "var(--muted)" }}>100% local browser generation, zero server uploads</small>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" className="choose-btn flex-touch-btn" onClick={handleReset}>
@@ -515,17 +494,18 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
           </div>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
           {QR_MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               className="choose-btn flex-touch-btn"
+              aria-pressed={mode === m.id}
               onClick={() => {
                 setMode(m.id);
                 setNotice("");
               }}
-              style={mode === m.id ? { borderColor: "#e11d48", fontWeight: 700 } : undefined}
+              style={mode === m.id ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 600 } : undefined}
             >
               {m.label}
             </button>
@@ -535,8 +515,8 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 18,
+            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gap: 24,
             alignItems: "start"
           }}
         >
@@ -546,10 +526,10 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 Website URL
                 <input
                   type="text"
+                  className="qr-input"
                   value={fields.url}
                   onChange={(e) => setField("url", e.target.value)}
                   placeholder="https://example.com/path"
-                  style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                 />
               </label>
             )}
@@ -559,10 +539,11 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 Plain Text (supports Unicode &amp; long text)
                 <textarea
                   rows={4}
+                  className="qr-input"
                   value={fields.text}
                   onChange={(e) => setField("text", e.target.value)}
                   placeholder="Enter any text or message..."
-                  style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14, resize: "vertical" }}
+                  style={{ resize: "vertical" }}
                 />
               </label>
             )}
@@ -572,10 +553,10 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 Phone Number
                 <input
                   type="tel"
+                  className="qr-input"
                   value={fields.phone}
                   onChange={(e) => setField("phone", e.target.value)}
                   placeholder="+91 98765 43210"
-                  style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                 />
               </label>
             )}
@@ -586,30 +567,31 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                   Email Address
                   <input
                     type="email"
+                    className="qr-input"
                     value={fields.email}
                     onChange={(e) => setField("email", e.target.value)}
                     placeholder="name@example.com"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 600 }}>
                   Subject (optional)
                   <input
                     type="text"
+                    className="qr-input"
                     value={fields.emailSubject}
                     onChange={(e) => setField("emailSubject", e.target.value)}
                     placeholder="Subject line"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 600 }}>
                   Body (optional)
                   <textarea
                     rows={2}
+                    className="qr-input"
                     value={fields.emailBody}
                     onChange={(e) => setField("emailBody", e.target.value)}
                     placeholder="Message body"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
+                    style={{ resize: "vertical" }}
                   />
                 </label>
               </>
@@ -621,18 +603,18 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                   Network Name (SSID)
                   <input
                     type="text"
+                    className="qr-input"
                     value={fields.wifiSsid}
                     onChange={(e) => setField("wifiSsid", e.target.value)}
                     placeholder="MyHomeWiFi"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 600 }}>
                   Security Type
                   <select
+                    className="qr-input"
                     value={fields.wifiEncryption}
                     onChange={(e) => setField("wifiEncryption", e.target.value)}
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   >
                     <option value="WPA">WPA / WPA2 / WPA3</option>
                     <option value="WEP">WEP</option>
@@ -644,10 +626,10 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                     Wi-Fi Password
                     <input
                       type="text"
+                      className="qr-input"
                       value={fields.wifiPassword}
                       onChange={(e) => setField("wifiPassword", e.target.value)}
                       placeholder="Enter Wi-Fi password"
-                      style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                     />
                   </label>
                 )}
@@ -668,40 +650,40 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                   Full Name
                   <input
                     type="text"
+                    className="qr-input"
                     value={fields.contactName}
                     onChange={(e) => setField("contactName", e.target.value)}
                     placeholder="Full Name"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 600 }}>
                   Phone
                   <input
                     type="tel"
+                    className="qr-input"
                     value={fields.contactPhone}
                     onChange={(e) => setField("contactPhone", e.target.value)}
                     placeholder="+91 98765 43210"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 600 }}>
                   Email
                   <input
                     type="email"
+                    className="qr-input"
                     value={fields.contactEmail}
                     onChange={(e) => setField("contactEmail", e.target.value)}
                     placeholder="contact@example.com"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, fontWeight: 600 }}>
                   Organization (optional)
                   <input
                     type="text"
+                    className="qr-input"
                     value={fields.contactOrg}
                     onChange={(e) => setField("contactOrg", e.target.value)}
                     placeholder="Company or School"
-                    style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                   />
                 </label>
               </>
@@ -712,11 +694,11 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 Numeric Value (digits only)
                 <input
                   type="text"
+                  className="qr-input"
                   inputMode="numeric"
                   value={fields.numeric}
                   onChange={(e) => setField("numeric", e.target.value)}
                   placeholder="1234567890"
-                  style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 14 }}
                 />
               </label>
             )}
@@ -737,9 +719,9 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
               <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 600 }}>
                 Error Correction
                 <select
+                  className="qr-input"
                   value={ecc}
                   onChange={(e) => setEcc(e.target.value)}
-                  style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
                 >
                   {ECC_LEVELS.map((lvl) => (
                     <option key={lvl.value} value={lvl.value}>
@@ -749,7 +731,7 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 </select>
               </label>
 
-              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, fontWeight: 600, padding: "6px 8px", border: "1px solid #e2e8f0", borderRadius: 8 }}>
+              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, fontWeight: 600, padding: "6px 8px", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
                 <span>Foreground</span>
                 <input
                   type="color"
@@ -761,7 +743,7 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 />
               </label>
 
-              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, fontWeight: 600, padding: "6px 8px", border: "1px solid #e2e8f0", borderRadius: 8 }}>
+              <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, fontWeight: 600, padding: "6px 8px", border: "1px solid var(--border)", borderRadius: "var(--radius)" }}>
                 <span>Background</span>
                 <input
                   type="color"
@@ -775,13 +757,13 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
             </div>
 
             {lowContrast && (
-              <div style={{ fontSize: 12, color: "#b45309", background: "#fffbeb", border: "1px solid #fcd34d", padding: "8px 10px", borderRadius: 8 }}>
+              <div role="status" style={{ fontSize: 12, color: "var(--warn-text)", background: "var(--warn-bg)", border: "1px solid var(--warn-border)", padding: "8px 10px", borderRadius: "var(--radius)" }}>
                 Low contrast ({contrastRatio.toFixed(1)}:1). Dark foreground on light background scans best.
               </div>
             )}
 
             {activeError && (
-              <div style={{ fontSize: 12, color: "#b91c1c", background: "#fef2f2", border: "1px solid #fecaca", padding: "8px 10px", borderRadius: 8 }}>
+              <div role="alert" style={{ fontSize: 12, color: "#b91c1c", background: "#fef2f2", border: "1px solid #fecaca", padding: "8px 10px", borderRadius: "var(--radius)" }}>
                 {activeError}
               </div>
             )}
@@ -804,10 +786,10 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                border: "1px solid #e2e8f0",
-                borderRadius: 12,
-                background: "#f8fafc",
-                padding: 14,
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                background: "var(--bg)",
+                padding: 16,
                 overflow: "auto"
               }}
             >
@@ -821,18 +803,18 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
                     maxWidth: "100%",
                     objectFit: "contain",
                     background: bgColor,
-                    borderRadius: 8
+                    borderRadius: "var(--radius)"
                   }}
                 />
               ) : (
-                <span style={{ fontSize: 13, color: "#64748b", textAlign: "center" }}>
+                <span style={{ fontSize: 13, color: "var(--muted)", textAlign: "left" }}>
                   {activeError ? "Fix input above to generate QR preview." : "Enter details to preview QR code."}
                 </span>
               )}
               <canvas ref={canvasRef} style={{ display: "none" }} />
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", width: "100%" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "flex-start", width: "100%" }}>
               <button
                 type="button"
                 className="choose-btn flex-touch-btn"
@@ -884,7 +866,7 @@ export function QrCodeGeneratorModal({ isOpen, onClose }) {
             </div>
 
             {notice && (
-              <div style={{ fontSize: 12, color: "#0f172a", background: "#f1f5f9", padding: "6px 10px", borderRadius: 8, width: "100%", textAlign: "center" }}>
+              <div className="qr-notice" role="status" aria-live="polite">
                 {notice}
               </div>
             )}
